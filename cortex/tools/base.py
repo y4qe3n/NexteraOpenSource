@@ -42,6 +42,7 @@ class ToolResult:
     invoked: bool
     reason: str
     output: str | None = None
+    review_required: bool = False
 
 
 class Tool(Protocol):
@@ -49,6 +50,7 @@ class Tool(Protocol):
 
     name: str
     capability: ToolCapability
+    cost_zar: float
 
     def invoke(self, arguments: dict[str, Any], context: ToolContext) -> str:
         """Run the tool. Must not open a network, shell, or messaging channel."""

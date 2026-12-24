@@ -7,26 +7,32 @@ from pathlib import Path
 import typer
 from pydantic import ValidationError
 
+from cortex.approvals.service import ApprovalError, list_approvals
 from cortex.doctor import doctor_ok, run_doctor
 from cortex.documents import DocumentError, load_mapping
 from cortex.runtime.runner import (
     MissionRunError,
+    approve_approval,
+    cancel_mission,
     create_agent_from_mapping,
     create_mission_from_mapping,
     mission_status,
+    reject_approval,
     run_mission,
 )
-from cortex.store import MissionRecord
+from cortex.store import MissionRecord, get_store
 
 app = typer.Typer(
     name="cortex",
-    help="Nextera Cortex — local mission runtime (Day 4: tool registry and deny policy).",
+    help="Nextera Cortex — local mission runtime (Day 5: approval, cancel, and limits).",
     no_args_is_help=True,
 )
 agent_app = typer.Typer(help="Create and inspect agents.", no_args_is_help=True)
-mission_app = typer.Typer(help="Create, run, and inspect missions.", no_args_is_help=True)
+mission_app = typer.Typer(help="Create, run, cancel, and inspect missions.", no_args_is_help=True)
+approval_app = typer.Typer(help="List, approve, and reject pending actions.", no_args_is_help=True)
 app.add_typer(agent_app, name="agent")
 app.add_typer(mission_app, name="mission")
+app.add_typer(approval_app, name="approval")
 
 
 def _fail(message: str) -> None:
@@ -95,6 +101,49 @@ def mission_status_cmd(name: str = typer.Argument(..., help="Mission name.")) ->
     _print_status(record)
 
 
+@mission_app.command("cancel")
+def mission_cancel(name: str = typer.Argument(..., help="Mission name.")) -> None:
+    """Stop a running or waiting mission."""
+    try:
+        record = cancel_mission(name)
+    except MissionRunError as exc:
+        _fail(str(exc))
+    _print_status(record)
+
+
+@approval_app.command("list")
+def approval_list() -> None:
+    """List approval records."""
+    items = list_approvals(get_store())
+    if not items:
+        typer.echo("no approvals")
+        return
+    for item in items:
+        typer.echo(
+            f"{item.id} {item.status.value} {item.mission_name} {item.tool_name}"
+        )
+
+
+@approval_app.command("approve")
+def approval_approve(approval_id: str = typer.Argument(..., help="Approval id.")) -> None:
+    """Approve one pending action bound to its exact tool and parameters."""
+    try:
+        record = approve_approval(approval_id)
+    except (ApprovalError, MissionRunError) as exc:
+        _fail(str(exc))
+    _print_status(record)
+
+
+@approval_app.command("reject")
+def approval_reject(approval_id: str = typer.Argument(..., help="Approval id.")) -> None:
+    """Reject one pending action. The tool is not invoked."""
+    try:
+        record = reject_approval(approval_id)
+    except (ApprovalError, MissionRunError) as exc:
+        _fail(str(exc))
+    _print_status(record)
+
+
 @app.command("doctor")
 def doctor() -> None:
     """Check that the local runtime can persist and run a mock mission."""
@@ -112,8 +161,14 @@ def _print_status(record: MissionRecord) -> None:
     typer.echo(f"objective: {mission.spec.objective}")
     if record.recovery_note:
         typer.echo(f"recovery: {record.recovery_note}")
+    if record.limit_note:
+        typer.echo(f"limit: {record.limit_note}")
+    if record.pending_approval_id:
+        typer.echo(f"approval: {record.pending_approval_id} pending")
     if record.last_result is None:
         typer.echo("model: not run")
+        if record.tool_outcomes:
+            _print_tools(record)
         return
     result = record.last_result
     typer.echo(f"model: {result.model}")
@@ -129,15 +184,21 @@ def _print_status(record: MissionRecord) -> None:
             for item in record.completion.unmet:
                 typer.echo(f"  - {item}")
     if record.tool_outcomes:
-        typer.echo("tools:")
-        for outcome in record.tool_outcomes:
-            if outcome.allowed and outcome.invoked and outcome.reason == "allowed":
-                status = "allowed"
-            elif outcome.invoked:
-                status = "failed"
-            else:
-                status = "denied"
-            typer.echo(f"  {outcome.name or '<empty>'}: {status} ({outcome.reason})")
+        _print_tools(record)
+
+
+def _print_tools(record: MissionRecord) -> None:
+    typer.echo("tools:")
+    for outcome in record.tool_outcomes:
+        if outcome.review_required:
+            status = "review"
+        elif outcome.allowed and outcome.invoked and outcome.reason == "allowed":
+            status = "allowed"
+        elif outcome.invoked:
+            status = "failed"
+        else:
+            status = "denied"
+        typer.echo(f"  {outcome.name or '<empty>'}: {status} ({outcome.reason})")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 Day 3 persists created resources and mock-run results in a local SQLite file
 so a mission survives a process restart. Day 4 also persists tool outcomes.
+Day 5 persists parameter-bound approvals and in-run progress.
 MemoryStore remains available for isolated unit tests.
 """
 
@@ -12,9 +13,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from cortex.approvals.models import Approval
 from cortex.models.base import ModelResult
 from cortex.runtime.completion import CompletionCheck
-from cortex.tools.base import ToolResult
+from cortex.tools.base import ToolRequest, ToolResult
 from schemas.agent import Agent
 from schemas.mission import Mission
 
@@ -28,6 +30,11 @@ class MissionRecord:
     completion: CompletionCheck | None = None
     recovery_note: str | None = None
     tool_outcomes: tuple[ToolResult, ...] = ()
+    steps_used: int = 0
+    spent_zar: float = 0.0
+    pending_requests: tuple[ToolRequest, ...] = ()
+    pending_approval_id: str | None = None
+    limit_note: str | None = None
 
 
 class Store(Protocol):
@@ -41,6 +48,12 @@ class Store(Protocol):
 
     def get_mission(self, name: str) -> MissionRecord | None: ...
 
+    def put_approval(self, approval: Approval) -> None: ...
+
+    def get_approval(self, approval_id: str) -> Approval | None: ...
+
+    def list_approvals(self, mission_name: str | None = None) -> list[Approval]: ...
+
     def close(self) -> None: ...
 
 
@@ -48,6 +61,7 @@ class Store(Protocol):
 class MemoryStore:
     agents: dict[str, Agent] = field(default_factory=dict)
     missions: dict[str, MissionRecord] = field(default_factory=dict)
+    approvals: dict[str, Approval] = field(default_factory=dict)
 
     def put_agent(self, agent: Agent) -> None:
         self.agents[agent.metadata.name] = agent
@@ -60,6 +74,18 @@ class MemoryStore:
 
     def get_mission(self, name: str) -> MissionRecord | None:
         return self.missions.get(name)
+
+    def put_approval(self, approval: Approval) -> None:
+        self.approvals[approval.id] = approval
+
+    def get_approval(self, approval_id: str) -> Approval | None:
+        return self.approvals.get(approval_id)
+
+    def list_approvals(self, mission_name: str | None = None) -> list[Approval]:
+        items = list(self.approvals.values())
+        if mission_name is not None:
+            items = [item for item in items if item.mission_name == mission_name]
+        return items
 
     def close(self) -> None:
         return None

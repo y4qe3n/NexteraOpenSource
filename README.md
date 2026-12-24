@@ -1,12 +1,13 @@
 # Nextera Cortex
 
 Local-first agent mission runtime. This repository currently holds the **v0.1
-Day 4 runtime**: Day 1 schemas, a Typer CLI, a mock model, SQLite
-persistence, a tool registry, and a deny-by-default policy check.
+Day 5 runtime**: Day 1 schemas, a Typer CLI, a mock model, SQLite
+persistence, a tool registry, deny-by-default policy, parameter-bound human
+approval, cancel, step limits, and R0 budget enforcement.
 
 The web dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are out of this week's plan. Approvals and
-audit export come later in the week.
+runtime, vault, and integrations are out of this week's plan. Completion
+report polish and audit export come later in the week.
 
 ## Layout
 
@@ -15,8 +16,8 @@ cortex/           modular monolith packages
   agents/         agent identity (schema in schemas/)
   missions/       mission unit of work (schema in schemas/)
   runtime/        mock execution loop and completion check
-  policies/       deny-by-default tool policy
-  approvals/      human approval (Day 5+)
+  policies/       deny-by-default tool policy, including review
+  approvals/      human approval bound to exact tool and parameters
   models/         mock model adapter; no paid APIs this week
   tools/          tool registry and gateway
   skills/         named skills
@@ -25,7 +26,7 @@ cortex/           modular monolith packages
   storage/        SQLite persistence (local file, no server)
   cli.py          Typer entry point (`cortex`)
 schemas/          Pydantic Agent and Mission resources
-tests/unit/       schema, CLI, mock-run, persistence, and tool-policy tests
+tests/unit/       schema, CLI, mock-run, persistence, tool, and approval tests
 docs/             schema notes
 ```
 
@@ -59,7 +60,10 @@ A tool runs only when all of the following are true:
 - the mission `permissionPolicy.allowedTools` lists that exact name
 - both sides grant the capability the tool needs (`write_workspace_file`
   needs `filesystem: workspace-only`)
+- the action would not spend money (`budgetZAR` is 0 this week)
 
+If those checks pass and `requiredApprovals` names that tool, policy returns
+review. The mission moves to `awaiting_approval` and the tool does not run.
 Otherwise the gateway denies the request and does not invoke the tool.
 `allowedTools` defaults to empty.
 
@@ -67,6 +71,9 @@ The mock model copies optional `inputs.toolRequests` into the run. Those
 requests are untrusted. Denials are stored with the mission.
 
 Workspace files go under `.cortex/workspace` (or `CORTEX_WORKSPACE` if set).
+
+Each mock model call and each tool request counts as one step. When
+`maxSteps` is reached, remaining actions are not run.
 
 ## CLI
 
@@ -77,16 +84,25 @@ cortex agent create schemas/examples/ares.agent.json
 cortex mission create schemas/examples/qualify-inbound-lead.mission.json
 cortex mission run qualify-inbound-lead
 cortex mission status qualify-inbound-lead
+cortex approval list
+cortex approval approve <id>
+cortex approval reject <id>
+cortex mission cancel qualify-inbound-lead
 ```
 
 `cortex agent create` and `cortex mission create` accept JSON or YAML.
-Agents, missions, mock-run results, and tool outcomes are stored in a local
-SQLite file (`.cortex/cortex.db` under the current directory, or `CORTEX_DB`
-if set). `cortex mission status` and `cortex mission run` work in a new
-process after create.
+Agents, missions, mock-run results, tool outcomes, and approvals are stored
+in a local SQLite file (`.cortex/cortex.db` under the current directory, or
+`CORTEX_DB` if set). `cortex mission status` and `cortex mission run` work
+in a new process after create.
+
+An approval is bound to the exact tool and parameters. Approving runs that
+action only if the pending request still matches. Reject leaves the action
+unexecuted. `cortex mission cancel` stops a running or waiting mission.
 
 If a process stops while a mission is `running`, the next open recovers that
 mission to `failed` and says so. Recovery never marks the mission completed.
+A mission waiting in `awaiting_approval` stays waiting.
 
 The sample mission stays in `verifying` after a mock run: its criteria
 require a workspace brief and human acceptance. A mission is marked

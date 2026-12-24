@@ -10,6 +10,7 @@ from cortex.tools.base import ToolCapability, ToolContext
 class EchoTool:
     name = "echo"
     capability = ToolCapability.NONE
+    cost_zar = 0
 
     def invoke(self, arguments: dict[str, Any], context: ToolContext) -> str:
         del context

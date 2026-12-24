@@ -47,8 +47,12 @@ access, when granted, is `approved-destinations`.
 
 Supervised work requires human approval. An approval is bound to the exact
 action and its parameters, not to a vague mission-level yes. Day 1 records
-`requiredApprovals[].action`. Day 5 binds approval to the exact action and
-parameters, and adds cancel, step limits, and the R0 budget.
+`requiredApprovals[].action`. Day 5 binds approval to the exact tool and
+parameters: when policy says review, the mission moves to
+`awaiting_approval` and the tool does not run. Changing the recipient, path,
+or payload after the approval is created must not execute. Reject leaves
+the action unexecuted. Cancel stops a running or waiting mission without
+marking it completed.
 
 An agent claiming it finished is not completion. Completion requires the
 mission `completionCriteria`.
@@ -56,14 +60,16 @@ mission `completionCriteria`.
 ## R0 additional spending
 
 This week spends **R0**. No paid APIs. No real model-provider calls. Agent
-and mission budgets are schema-capped at `0`.
+and mission budgets are schema-capped at `0`. Runtime denies any action
+that would spend money.
 
 ## No real provider calls this week
 
 Day 2 ships a mock model that runs one mission with no API cost. The mock
 adapter is local and deterministic. Day 3 stores agents, missions, and run
 status in a local SQLite file. Day 4 checks tool requests against policy
-before any local tool runs. Do not add provider SDKs, API keys, or
+before any local tool runs. Day 5 adds parameter-bound approval, cancel,
+step limits, and R0 deny. Do not add provider SDKs, API keys, or
 network calls to paid services in this week's work. A model claiming it
 finished is not completion. A restart mid-run must not mark a mission
 completed.

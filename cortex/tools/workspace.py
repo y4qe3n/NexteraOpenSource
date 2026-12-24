@@ -15,6 +15,7 @@ class WorkspacePathError(ValueError):
 class WriteWorkspaceFileTool:
     name = "write_workspace_file"
     capability = ToolCapability.FILESYSTEM
+    cost_zar = 0
 
     def invoke(self, arguments: dict[str, Any], context: ToolContext) -> str:
         relative = arguments.get("path")

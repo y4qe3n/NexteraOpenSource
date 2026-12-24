@@ -2,12 +2,15 @@
 
 A tool runs only when it is registered, both the agent permissions and the
 mission policy list that exact name, and both grant the capability the tool
-requires. Anything else is denied.
+requires. When those checks pass and the mission lists the tool in
+``requiredApprovals``, the decision is review: the tool must not run until a
+human approves that exact action. Anything else is denied.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 from cortex.tools.base import Tool, ToolCapability
 from cortex.tools.registry import ToolRegistry
@@ -22,11 +25,22 @@ from schemas.common import (
 from schemas.mission import Mission
 
 
+class PolicyEffect(str, Enum):
+    ALLOW = "allow"
+    DENY = "deny"
+    REVIEW = "review"
+
+
 @dataclass(frozen=True)
 class PolicyDecision:
     allowed: bool
     reason: str
     tool_name: str
+    effect: PolicyEffect = PolicyEffect.DENY
+
+    def __post_init__(self) -> None:
+        if self.allowed and self.effect == PolicyEffect.DENY:
+            object.__setattr__(self, "effect", PolicyEffect.ALLOW)
 
 
 class PolicyEngine:
@@ -38,21 +52,39 @@ class PolicyEngine:
     def evaluate(self, tool_name: str, agent: Agent, mission: Mission) -> PolicyDecision:
         name = (tool_name or "").strip()
         if not name:
-            return PolicyDecision(False, "tool name is empty", tool_name)
+            return PolicyDecision(False, "tool name is empty", tool_name, PolicyEffect.DENY)
 
         tool = self._registry.get(name)
         if tool is None:
-            return PolicyDecision(False, f"tool is not registered: {name}", name)
+            return PolicyDecision(
+                False,
+                f"tool is not registered: {name}",
+                name,
+                PolicyEffect.DENY,
+            )
 
         agent_decision = _check_side("agent", agent.spec.permissions, tool)
         if agent_decision is not None:
-            return PolicyDecision(False, agent_decision, name)
+            return PolicyDecision(False, agent_decision, name, PolicyEffect.DENY)
 
         mission_decision = _check_side("mission", mission.spec.permission_policy, tool)
         if mission_decision is not None:
-            return PolicyDecision(False, mission_decision, name)
+            return PolicyDecision(False, mission_decision, name, PolicyEffect.DENY)
 
-        return PolicyDecision(True, "allowed", name)
+        review_reason = _review_reason(name, mission)
+        if review_reason is not None:
+            return PolicyDecision(False, review_reason, name, PolicyEffect.REVIEW)
+
+        return PolicyDecision(True, "allowed", name, PolicyEffect.ALLOW)
+
+
+def _review_reason(tool_name: str, mission: Mission) -> str | None:
+    for item in mission.spec.required_approvals:
+        if item.action.strip() == tool_name:
+            if item.reason:
+                return f"review required: {item.reason}"
+            return f"review required for {tool_name}"
+    return None
 
 
 def _check_side(side: str, permissions: Permissions, tool: Tool) -> str | None:
