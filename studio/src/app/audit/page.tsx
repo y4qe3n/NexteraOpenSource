@@ -30,21 +30,33 @@ export default function AuditPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        kicker="History"
         title="Audit"
         detail="Redacted events from the runtime. Secrets and raw credentials are replaced before this page receives them."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void load();
+            }}
+          >
+            <label className="sr-only" htmlFor="audit-mission">
+              Filter by mission name
+            </label>
             <input
+              id="audit-mission"
+              name="mission"
               value={mission}
               onChange={(event) => setMission(event.target.value)}
-              placeholder="mission name"
-              className="border border-line bg-midnight px-2 py-1.5 text-sm"
+              placeholder="Mission name…"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-h-11 border border-line bg-midnight px-3 text-sm text-platinum"
             />
-            <Button onClick={() => void load()}>Filter</Button>
-          </div>
+            <Button type="submit">Filter audit</Button>
+          </form>
         }
       />
       <ErrorBanner message={error} />
@@ -62,25 +74,27 @@ export default function AuditPage() {
           </p>
           <div className="overflow-x-auto border border-line">
             <table className="w-full text-left text-sm">
-              <thead className="bg-midnight font-mono text-[11px] uppercase tracking-wide text-muted">
+              <thead className="bg-midnight text-muted">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Time</th>
-                  <th className="px-3 py-2 font-medium">Type</th>
-                  <th className="px-3 py-2 font-medium">Mission</th>
-                  <th className="px-3 py-2 font-medium">Tool</th>
-                  <th className="px-3 py-2 font-medium">Decision</th>
-                  <th className="px-3 py-2 font-medium">Reason</th>
+                  <th className="px-3 py-3 font-medium">Time</th>
+                  <th className="px-3 py-3 font-medium">Type</th>
+                  <th className="px-3 py-3 font-medium">Mission</th>
+                  <th className="px-3 py-3 font-medium">Tool</th>
+                  <th className="px-3 py-3 font-medium">Decision</th>
+                  <th className="px-3 py-3 font-medium">Reason</th>
                 </tr>
               </thead>
               <tbody>
                 {data.events.map((event) => (
-                  <tr key={event.id} className="border-t border-line align-top">
-                    <td className="px-3 py-2 font-mono text-[11px] text-muted">{event.timestamp}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{event.eventType}</td>
-                    <td className="px-3 py-2">{event.mission}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{event.tool || "—"}</td>
-                    <td className="px-3 py-2">{event.decision}</td>
-                    <td className="px-3 py-2 text-muted">
+                  <tr key={event.id} className="border-t border-line align-top hover:bg-midnight">
+                    <td className="px-3 py-3 font-mono text-[11px] text-muted">
+                      {formatTimestamp(event.timestamp)}
+                    </td>
+                    <td className="px-3 py-3 font-mono text-xs">{event.eventType}</td>
+                    <td className="px-3 py-3">{event.mission}</td>
+                    <td className="px-3 py-3 font-mono text-xs">{event.tool || "—"}</td>
+                    <td className="px-3 py-3">{event.decision}</td>
+                    <td className="px-3 py-3 text-muted">
                       {event.reason}
                       {Object.keys(event.details).length ? (
                         <pre className="mt-2 max-w-xl overflow-x-auto font-mono text-[11px] text-platinum">
@@ -97,4 +111,15 @@ export default function AuditPage() {
       )}
     </div>
   );
+}
+
+function formatTimestamp(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+  }).format(date);
 }

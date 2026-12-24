@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Fira_Code, Fira_Sans } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
 
-const ibmSans = IBM_Plex_Sans({
-  variable: "--font-ibm-sans",
+const firaSans = Fira_Sans({
+  variable: "--font-fira-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
-const ibmMono = IBM_Plex_Mono({
-  variable: "--font-ibm-mono",
+const firaCode = Fira_Code({
+  variable: "--font-fira-code",
   subsets: ["latin"],
   weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +29,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${ibmSans.variable} ${ibmMono.variable} antialiased`}>
+      <head>
+        <meta name="theme-color" content="#07090c" />
+      </head>
+      <body className={`${firaSans.variable} ${firaCode.variable} antialiased`}>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <Shell>{children}</Shell>
       </body>
     </html>

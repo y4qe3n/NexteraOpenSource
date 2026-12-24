@@ -47,6 +47,12 @@ export default function MissionDetailPage() {
   }
 
   async function cancel() {
+    const confirmed = window.confirm(
+      `Cancel mission ${name}? The runtime will stop this mission.`,
+    );
+    if (!confirmed) {
+      return;
+    }
     setBusy(true);
     try {
       setMission(await post<MissionDetail>(`/api/missions/${name}/cancel`));
@@ -64,7 +70,7 @@ export default function MissionDetailPage() {
   if (!mission) {
     return (
       <div className="space-y-4">
-        <PageHeader kicker="Missions" title={name} />
+        <PageHeader title={name} />
         <ErrorBanner message={error} />
       </div>
     );
@@ -74,30 +80,29 @@ export default function MissionDetailPage() {
   const canCancel = CANCELLABLE.has(mission.state);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        kicker="Mission"
         title={mission.name}
         detail={mission.objective}
         actions={
           <>
             <Link href="/missions" className="self-center text-sm text-electric hover:underline">
-              Back
+              Back to missions
             </Link>
             <Button tone="primary" onClick={() => void run()} disabled={busy || !canStart}>
-              Start
+              {busy ? "Working…" : "Start mission"}
             </Button>
             <Button tone="danger" onClick={() => void cancel()} disabled={busy || !canCancel}>
-              Cancel
+              Cancel mission
             </Button>
           </>
         }
       />
       <ErrorBanner message={error} />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4 border border-line bg-bench px-4 py-3">
         <StatusBadge value={mission.state} />
-        <span className="font-mono text-xs text-muted">steps {mission.stepsUsed}</span>
-        <span className="font-mono text-xs text-muted">spend R{mission.spentZAR}</span>
+        <span className="tabular font-mono text-xs text-muted">steps {mission.stepsUsed}</span>
+        <span className="tabular font-mono text-xs text-muted">spend R{mission.spentZAR}</span>
         {mission.pendingApprovalId ? (
           <Link href="/approvals" className="font-mono text-xs text-warn hover:underline">
             approval {mission.pendingApprovalId}
@@ -107,26 +112,57 @@ export default function MissionDetailPage() {
       {mission.recoveryNote ? <p className="text-sm text-warn">{mission.recoveryNote}</p> : null}
       {mission.limitNote ? <p className="text-sm text-warn">{mission.limitNote}</p> : null}
 
-      <section className="border border-line bg-panel p-4">
-        <h3 className="text-sm font-medium">Model result</h3>
-        {mission.lastResult ? (
-          <div className="mt-3 space-y-2 text-sm">
-            <p>
-              <span className="text-muted">model</span> {mission.lastResult.model}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="border border-line bg-bench p-5">
+          <h2 className="text-base font-medium">Model result</h2>
+          {mission.lastResult ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <p>
+                <span className="text-muted">Model</span> {mission.lastResult.model}
+              </p>
+              <p>
+                <span className="text-muted">Claimed finished</span>{" "}
+                {String(mission.lastResult.claimedFinished)}
+              </p>
+              <p className="text-muted">{mission.lastResult.summary}</p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">The mock model has not run.</p>
+          )}
+        </section>
+
+        <section className="border border-line bg-bench p-5">
+          <h2 className="text-base font-medium">Completion report</h2>
+          {mission.report ? (
+            <div className="mt-3 space-y-3 text-sm">
+              <p>
+                Status {mission.report.status}. Completed {String(mission.report.completed)}.
+                Claimed finished {String(mission.report.claimedFinished)}.
+              </p>
+              <ul className="space-y-1">
+                {mission.report.criteria.map((item) => (
+                  <li key={item.criterion}>
+                    <span className={item.passed ? "text-ok" : "text-danger"}>
+                      {item.passed ? "Pass" : "Fail"}
+                    </span>{" "}
+                    {item.criterion}
+                  </li>
+                ))}
+              </ul>
+              <p className="font-mono text-xs text-muted">
+                Artifacts: {mission.report.artifacts.length ? mission.report.artifacts.join(", ") : "none"}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">
+              A report is written when the mission finishes: verifying, completed, failed, or cancelled.
             </p>
-            <p>
-              <span className="text-muted">claimed finished</span>{" "}
-              {String(mission.lastResult.claimedFinished)}
-            </p>
-            <p className="text-muted">{mission.lastResult.summary}</p>
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-muted">The mock model has not run.</p>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
 
       <section>
-        <h3 className="mb-2 text-sm font-medium">Tool outcomes</h3>
+        <h2 className="mb-3 text-base font-medium">Tool outcomes</h2>
         {mission.toolOutcomes.length === 0 ? (
           <EmptyState title="No tool outcomes" detail="Denied, reviewed, and executed tools appear here after a run." />
         ) : (
@@ -141,35 +177,6 @@ export default function MissionDetailPage() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
-
-      <section className="border border-line bg-panel p-4">
-        <h3 className="text-sm font-medium">Completion report</h3>
-        {mission.report ? (
-          <div className="mt-3 space-y-3 text-sm">
-            <p>
-              status {mission.report.status} · completed {String(mission.report.completed)} · claimed
-              finished {String(mission.report.claimedFinished)}
-            </p>
-            <ul className="space-y-1">
-              {mission.report.criteria.map((item) => (
-                <li key={item.criterion}>
-                  <span className={item.passed ? "text-ok" : "text-danger"}>
-                    {item.passed ? "pass" : "fail"}
-                  </span>{" "}
-                  {item.criterion}
-                </li>
-              ))}
-            </ul>
-            <p className="font-mono text-xs text-muted">
-              artifacts: {mission.report.artifacts.length ? mission.report.artifacts.join(", ") : "none"}
-            </p>
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-muted">
-            A report is written when the mission finishes: verifying, completed, failed, or cancelled.
-          </p>
         )}
       </section>
     </div>

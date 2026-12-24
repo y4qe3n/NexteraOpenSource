@@ -1,24 +1,39 @@
 const TONE: Record<string, string> = {
-  draft: "border-line text-muted",
-  queued: "border-line text-platinum",
-  running: "border-electric text-electric",
-  awaiting_approval: "border-warn text-warn",
-  verifying: "border-warn text-warn",
-  completed: "border-ok text-ok",
-  failed: "border-danger text-danger",
-  cancelled: "border-line text-muted",
-  pending: "border-warn text-warn",
-  approved: "border-ok text-ok",
-  rejected: "border-danger text-danger",
-  mismatched: "border-danger text-danger",
+  draft: "text-muted",
+  queued: "text-platinum",
+  running: "text-electric",
+  awaiting_approval: "text-warn",
+  verifying: "text-warn",
+  completed: "text-ok",
+  failed: "text-danger",
+  cancelled: "text-muted",
+  pending: "text-warn",
+  approved: "text-ok",
+  rejected: "text-danger",
+  mismatched: "text-danger",
+};
+
+const PIP: Record<string, string> = {
+  draft: "bg-muted",
+  queued: "bg-platinum",
+  running: "bg-electric",
+  awaiting_approval: "bg-warn",
+  verifying: "bg-warn",
+  completed: "bg-ok",
+  failed: "bg-danger",
+  cancelled: "bg-muted",
+  pending: "bg-warn",
+  approved: "bg-ok",
+  rejected: "bg-danger",
+  mismatched: "bg-danger",
 };
 
 export function StatusBadge({ value }: { value: string }) {
-  const tone = TONE[value] ?? "border-line text-platinum";
+  const tone = TONE[value] ?? "text-platinum";
+  const pip = PIP[value] ?? "bg-platinum";
   return (
-    <span
-      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide ${tone}`}
-    >
+    <span className={`inline-flex items-center gap-2 text-sm ${tone}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 ${pip}`} aria-hidden="true" />
       {value.replaceAll("_", " ")}
     </span>
   );

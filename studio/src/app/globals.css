@@ -2,21 +2,23 @@
 
 :root {
   --obsidian: #07090c;
-  --midnight: #10151c;
-  --panel: #161c24;
-  --line: #2a3340;
+  --midnight: #0c1218;
+  --bench: #131a22;
+  --line: #243140;
   --electric: #2f7dff;
   --platinum: #d7dde6;
   --muted: #8b95a3;
   --ok: #3d9a6a;
   --warn: #c4922a;
   --danger: #d4544a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --focus: 0 0 0 2px var(--obsidian), 0 0 0 4px var(--electric);
 }
 
 @theme inline {
   --color-obsidian: var(--obsidian);
   --color-midnight: var(--midnight);
-  --color-panel: var(--panel);
+  --color-bench: var(--bench);
   --color-line: var(--line);
   --color-electric: var(--electric);
   --color-platinum: var(--platinum);
@@ -24,26 +26,73 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
-  --font-sans: var(--font-ibm-sans);
-  --font-mono: var(--font-ibm-mono);
+  --font-sans: var(--font-fira-sans);
+  --font-mono: var(--font-fira-code);
+}
+
+html {
+  color-scheme: dark;
+  background: var(--obsidian);
 }
 
 html,
 body {
+  min-height: 100%;
   background: var(--obsidian);
   color: var(--platinum);
-  min-height: 100%;
 }
 
 body {
-  font-family: var(--font-ibm-sans), "Segoe UI", sans-serif;
+  font-family: var(--font-fira-sans), "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-a {
-  color: inherit;
+dl,
+dt,
+dd {
+  margin: 0;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--electric) 35%, transparent);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -40px;
+  z-index: 50;
+  background: var(--electric);
+  color: var(--obsidian);
+  padding: 8px 12px;
+}
+
+.skip-link:focus {
+  top: 12px;
 }
 
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
