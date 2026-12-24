@@ -7,6 +7,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from cortex.approvals.models import Approval, ApprovalStatus
 from cortex.models.base import ModelResult
 from cortex.runtime.completion import CompletionCheck
 from cortex.store import MissionRecord
@@ -30,13 +31,37 @@ CREATE TABLE IF NOT EXISTS missions (
     last_result TEXT,
     completion TEXT,
     recovery_note TEXT,
-    tool_outcomes TEXT
+    tool_outcomes TEXT,
+    steps_used INTEGER,
+    spent_zar REAL,
+    pending_requests TEXT,
+    pending_approval_id TEXT,
+    limit_note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+    id TEXT PRIMARY KEY,
+    mission_name TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    arguments TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT
 );
 """
 
+_MISSION_COLUMNS = (
+    "tool_outcomes",
+    "steps_used",
+    "spent_zar",
+    "pending_requests",
+    "pending_approval_id",
+    "limit_note",
+)
+
 
 class SQLiteStore:
-    """Persist agents, missions, and run status in a local SQLite file."""
+    """Persist agents, missions, approvals, and run status in a local SQLite file."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -46,7 +71,7 @@ class SQLiteStore:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._conn.executescript(_SCHEMA)
-        self._ensure_tool_outcomes_column()
+        self._ensure_mission_columns()
         self._conn.commit()
 
     def put_agent(self, agent) -> None:
@@ -82,18 +107,27 @@ class SQLiteStore:
             else None
         )
         tool_outcomes = json.dumps([_tool_result_to_dict(item) for item in record.tool_outcomes])
+        pending_requests = json.dumps(
+            [_tool_request_to_dict(item) for item in record.pending_requests]
+        )
         self._conn.execute(
             """
             INSERT INTO missions (
-                name, document, last_result, completion, recovery_note, tool_outcomes
+                name, document, last_result, completion, recovery_note, tool_outcomes,
+                steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(name) DO UPDATE SET
                 document = excluded.document,
                 last_result = excluded.last_result,
                 completion = excluded.completion,
                 recovery_note = excluded.recovery_note,
-                tool_outcomes = excluded.tool_outcomes
+                tool_outcomes = excluded.tool_outcomes,
+                steps_used = excluded.steps_used,
+                spent_zar = excluded.spent_zar,
+                pending_requests = excluded.pending_requests,
+                pending_approval_id = excluded.pending_approval_id,
+                limit_note = excluded.limit_note
             """,
             (
                 record.mission.metadata.name,
@@ -102,6 +136,11 @@ class SQLiteStore:
                 completion,
                 record.recovery_note,
                 tool_outcomes,
+                record.steps_used,
+                record.spent_zar,
+                pending_requests,
+                record.pending_approval_id,
+                record.limit_note,
             ),
         )
         self._conn.commit()
@@ -109,7 +148,8 @@ class SQLiteStore:
     def get_mission(self, name: str) -> MissionRecord | None:
         row = self._conn.execute(
             """
-            SELECT document, last_result, completion, recovery_note, tool_outcomes
+            SELECT document, last_result, completion, recovery_note, tool_outcomes,
+                   steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
             FROM missions WHERE name = ?
             """,
             (name,),
@@ -118,15 +158,74 @@ class SQLiteStore:
             return None
         return _row_to_record(row)
 
+    def put_approval(self, approval: Approval) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO approvals (
+                id, mission_name, tool_name, arguments, fingerprint, status, reason
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                mission_name = excluded.mission_name,
+                tool_name = excluded.tool_name,
+                arguments = excluded.arguments,
+                fingerprint = excluded.fingerprint,
+                status = excluded.status,
+                reason = excluded.reason
+            """,
+            (
+                approval.id,
+                approval.mission_name,
+                approval.tool_name,
+                json.dumps(approval.arguments, sort_keys=True),
+                approval.fingerprint,
+                approval.status.value,
+                approval.reason,
+            ),
+        )
+        self._conn.commit()
+
+    def get_approval(self, approval_id: str) -> Approval | None:
+        row = self._conn.execute(
+            """
+            SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+            FROM approvals WHERE id = ?
+            """,
+            (approval_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return _row_to_approval(row)
+
+    def list_approvals(self, mission_name: str | None = None) -> list[Approval]:
+        if mission_name is None:
+            rows = self._conn.execute(
+                """
+                SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+                FROM approvals ORDER BY id
+                """
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+                FROM approvals WHERE mission_name = ? ORDER BY id
+                """,
+                (mission_name,),
+            ).fetchall()
+        return [_row_to_approval(row) for row in rows]
+
     def recover_interrupted_runs(self) -> list[str]:
         """Move missions left in ``running`` to ``failed``. Never mark completed.
 
         A process that dies mid-run leaves ``running`` on disk. The next open
         recovers those missions to a safe failed state and records why.
+        Waiting ``awaiting_approval`` missions stay waiting.
         """
         rows = self._conn.execute(
             """
-            SELECT name, document, last_result, completion, recovery_note, tool_outcomes
+            SELECT document, last_result, completion, recovery_note, tool_outcomes,
+                   steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
             FROM missions
             """
         ).fetchall()
@@ -144,17 +243,31 @@ class SQLiteStore:
                 completion=record.completion,
                 recovery_note=INTERRUPTED_RECOVERY_NOTE,
                 tool_outcomes=record.tool_outcomes,
+                steps_used=record.steps_used,
+                spent_zar=record.spent_zar,
+                pending_requests=record.pending_requests,
+                pending_approval_id=record.pending_approval_id,
+                limit_note=record.limit_note,
             )
             self.put_mission(updated)
             recovered.append(failed.metadata.name)
         return recovered
 
-    def _ensure_tool_outcomes_column(self) -> None:
+    def _ensure_mission_columns(self) -> None:
         columns = {
             row[1] for row in self._conn.execute("PRAGMA table_info(missions)").fetchall()
         }
-        if "tool_outcomes" not in columns:
-            self._conn.execute("ALTER TABLE missions ADD COLUMN tool_outcomes TEXT")
+        alterations = {
+            "tool_outcomes": "ALTER TABLE missions ADD COLUMN tool_outcomes TEXT",
+            "steps_used": "ALTER TABLE missions ADD COLUMN steps_used INTEGER",
+            "spent_zar": "ALTER TABLE missions ADD COLUMN spent_zar REAL",
+            "pending_requests": "ALTER TABLE missions ADD COLUMN pending_requests TEXT",
+            "pending_approval_id": "ALTER TABLE missions ADD COLUMN pending_approval_id TEXT",
+            "limit_note": "ALTER TABLE missions ADD COLUMN limit_note TEXT",
+        }
+        for name in _MISSION_COLUMNS:
+            if name not in columns:
+                self._conn.execute(alterations[name])
 
     def close(self) -> None:
         self._conn.close()
@@ -177,13 +290,51 @@ def _row_to_record(row: sqlite3.Row) -> MissionRecord:
     if raw_outcomes:
         parsed = json.loads(raw_outcomes)
         if isinstance(parsed, list):
-            tool_outcomes = tuple(_tool_result_from_dict(item) for item in parsed if isinstance(item, dict))
+            tool_outcomes = tuple(
+                _tool_result_from_dict(item) for item in parsed if isinstance(item, dict)
+            )
+    pending_requests: tuple[ToolRequest, ...] = ()
+    raw_pending = row["pending_requests"] if "pending_requests" in row.keys() else None
+    if raw_pending:
+        pending_requests = _tool_requests_from_list(json.loads(raw_pending))
+    steps_used = 0
+    if "steps_used" in row.keys() and row["steps_used"] is not None:
+        steps_used = int(row["steps_used"])
+    spent_zar = 0.0
+    if "spent_zar" in row.keys() and row["spent_zar"] is not None:
+        spent_zar = float(row["spent_zar"])
+    pending_approval_id = None
+    if "pending_approval_id" in row.keys():
+        pending_approval_id = row["pending_approval_id"]
+    limit_note = None
+    if "limit_note" in row.keys():
+        limit_note = row["limit_note"]
     return MissionRecord(
         mission=mission,
         last_result=last_result,
         completion=completion,
         recovery_note=row["recovery_note"],
         tool_outcomes=tool_outcomes,
+        steps_used=steps_used,
+        spent_zar=spent_zar,
+        pending_requests=pending_requests,
+        pending_approval_id=pending_approval_id,
+        limit_note=limit_note,
+    )
+
+
+def _row_to_approval(row: sqlite3.Row) -> Approval:
+    arguments = json.loads(row["arguments"]) if row["arguments"] else {}
+    if not isinstance(arguments, dict):
+        arguments = {}
+    return Approval(
+        id=str(row["id"]),
+        mission_name=str(row["mission_name"]),
+        tool_name=str(row["tool_name"]),
+        arguments=dict(arguments),
+        fingerprint=str(row["fingerprint"]),
+        status=ApprovalStatus(str(row["status"])),
+        reason=row["reason"],
     )
 
 
@@ -213,6 +364,10 @@ def _model_result_from_dict(data: dict[str, Any]) -> ModelResult:
     )
 
 
+def _tool_request_to_dict(request: ToolRequest) -> dict[str, Any]:
+    return {"name": request.name, "arguments": dict(request.arguments)}
+
+
 def _tool_requests_from_list(raw: Any) -> tuple[ToolRequest, ...]:
     if not isinstance(raw, list):
         return ()
@@ -239,6 +394,7 @@ def _tool_result_to_dict(result: ToolResult) -> dict[str, Any]:
         "invoked": result.invoked,
         "reason": result.reason,
         "output": result.output,
+        "review_required": result.review_required,
     }
 
 
@@ -250,6 +406,7 @@ def _tool_result_from_dict(data: dict[str, Any]) -> ToolResult:
         invoked=bool(data.get("invoked")),
         reason=str(data.get("reason") or ""),
         output=None if output is None else str(output),
+        review_required=bool(data.get("review_required")),
     )
 
 

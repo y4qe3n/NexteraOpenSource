@@ -39,7 +39,9 @@ class MissionBudget(StrictModel):
 class RequiredApproval(StrictModel):
     """Approval request bound to an exact action name.
 
-    Runtime binding to action parameters is Day 5. Day 1 records the action.
+    Day 5 binds a runtime approval to that action and its exact parameters.
+    When ``action`` matches a tool name, policy returns review and the tool
+    does not run until a human approves that binding.
     """
 
     action: str = Field(..., min_length=1)

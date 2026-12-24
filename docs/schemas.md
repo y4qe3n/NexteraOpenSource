@@ -64,3 +64,9 @@ Day 4 adds `allowedTools` on agent permissions and mission permission policy.
 A tool runs only when both lists name that exact tool and both sides grant
 the capability the tool needs. Optional mission `inputs.toolRequests` are
 untrusted mock-model requests. Denials are persisted with the mission.
+
+Day 5 binds `requiredApprovals[].action` to a tool name. When policy allows
+the tool and that action is listed, the decision is review: the mission
+moves to `awaiting_approval` and the tool does not run. The approval stores
+the exact tool and parameters. Runtime also enforces `maxSteps` and the R0
+`budgetZAR` cap.

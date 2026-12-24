@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from cortex.policies.engine import PolicyEngine
+from cortex.budget import spend_denied_reason
+from cortex.policies.engine import PolicyEffect, PolicyEngine
 from cortex.tools.base import ToolContext, ToolRequest, ToolResult
 from cortex.tools.registry import ToolRegistry, default_registry
 from schemas.agent import Agent
@@ -39,9 +40,19 @@ class ToolGateway:
         self.policy = policy or PolicyEngine(self.registry)
         self.workspace = Path(workspace) if workspace is not None else default_workspace()
 
-    def handle(self, request: ToolRequest, agent: Agent, mission: Mission) -> ToolResult:
+    def handle(
+        self,
+        request: ToolRequest,
+        agent: Agent,
+        mission: Mission,
+        *,
+        spent_zar: float = 0.0,
+        approved_fingerprint: str | None = None,
+    ) -> ToolResult:
         decision = self.policy.evaluate(request.name, agent, mission)
-        if not decision.allowed:
+        if decision.effect == PolicyEffect.DENY or (
+            not decision.allowed and decision.effect != PolicyEffect.REVIEW
+        ):
             return ToolResult(
                 name=request.name,
                 allowed=False,
@@ -49,7 +60,7 @@ class ToolGateway:
                 reason=decision.reason,
             )
 
-        tool = self.registry.get(decision.tool_name)
+        tool = self.registry.get(decision.tool_name or request.name)
         if tool is None:
             return ToolResult(
                 name=request.name,
@@ -57,6 +68,35 @@ class ToolGateway:
                 invoked=False,
                 reason=f"tool is not registered: {request.name}",
             )
+
+        spend_reason = spend_denied_reason(agent, mission, tool, request, spent_zar)
+        if spend_reason is not None:
+            return ToolResult(
+                name=request.name,
+                allowed=False,
+                invoked=False,
+                reason=spend_reason,
+            )
+
+        if decision.effect == PolicyEffect.REVIEW and approved_fingerprint is None:
+            return ToolResult(
+                name=request.name,
+                allowed=False,
+                invoked=False,
+                reason=decision.reason,
+                review_required=True,
+            )
+
+        if approved_fingerprint is not None:
+            from cortex.approvals.binding import arguments_match
+
+            if not arguments_match(request.name, request.arguments, approved_fingerprint):
+                return ToolResult(
+                    name=request.name,
+                    allowed=False,
+                    invoked=False,
+                    reason="approval does not match the current tool parameters",
+                )
 
         self.workspace.mkdir(parents=True, exist_ok=True)
         context = ToolContext(workspace=self.workspace)

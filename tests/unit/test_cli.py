@@ -118,7 +118,14 @@ def test_help_lists_required_commands() -> None:
     assert "doctor" in root.output
     assert "agent" in root.output
     assert "mission" in root.output
+    assert "approval" in root.output
     assert "create" in agent.output
+    approval = runner.invoke(app, ["approval", "--help"])
     assert "create" in mission.output
     assert "run" in mission.output
     assert "status" in mission.output
+    assert "cancel" in mission.output
+    assert approval.exit_code == 0
+    assert "list" in approval.output
+    assert "approve" in approval.output
+    assert "reject" in approval.output
