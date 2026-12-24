@@ -1,12 +1,12 @@
 # Nextera Cortex
 
 Local-first agent mission runtime. This repository currently holds the **v0.1
-Day 2 CLI**: Day 1 schemas plus a Typer CLI and a mock model that runs one
-mission with no API cost.
+Day 3 runtime**: Day 1 schemas, a Typer CLI, a mock model, and SQLite
+persistence so a mission survives a process restart.
 
 The web dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are out of this week's plan. SQLite
-persistence is Day 3.
+runtime, vault, and integrations are out of this week's plan. Tools,
+approvals, and audit export come later in the week.
 
 ## Layout
 
@@ -22,10 +22,10 @@ cortex/           modular monolith packages
   skills/         named skills
   memory/         scoped memory (later)
   audit/          audit trail (Day 6+)
-  storage/        persistence (Day 3+)
+  storage/        SQLite persistence (local file, no server)
   cli.py          Typer entry point (`cortex`)
 schemas/          Pydantic Agent and Mission resources
-tests/unit/       schema, CLI, and mock-run tests
+tests/unit/       schema, CLI, mock-run, and persistence tests
 docs/             schema notes
 ```
 
@@ -59,9 +59,13 @@ cortex mission status qualify-inbound-lead
 ```
 
 `cortex agent create` and `cortex mission create` accept JSON or YAML.
-Day 2 keeps agents, missions, and mock-run results in process memory, so
-those commands share state only inside one process. Persistence across
-restart is Day 3.
+Agents, missions, and mock-run results are stored in a local SQLite file
+(`.cortex/cortex.db` under the current directory, or `CORTEX_DB` if set).
+`cortex mission status` and `cortex mission run` work in a new process after
+create.
+
+If a process stops while a mission is `running`, the next open recovers that
+mission to `failed` and says so. Recovery never marks the mission completed.
 
 The sample mission stays in `verifying` after a mock run: its criteria
 require a workspace brief and human acceptance. A mission is marked

@@ -58,9 +58,11 @@ and mission budgets are schema-capped at `0`.
 ## No real provider calls this week
 
 Day 2 ships a mock model that runs one mission with no API cost. The mock
-adapter is local and deterministic. Do not add provider SDKs, API keys, or
+adapter is local and deterministic. Day 3 stores agents, missions, and run
+status in a local SQLite file. Do not add provider SDKs, API keys, or
 network calls to paid services in this week's work. A model claiming it
-finished is not completion.
+finished is not completion. A restart mid-run must not mark a mission
+completed.
 
 ## Out of scope for this week
 

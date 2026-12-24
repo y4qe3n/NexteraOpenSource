@@ -1,10 +1,10 @@
-"""Run one mission against the mock model and record the result in memory."""
+"""Run one mission against the mock model and persist the result."""
 
 from __future__ import annotations
 
 from cortex.models.mock import MOCK_MODEL_NAME, MockModel
 from cortex.runtime.completion import evaluate_completion
-from cortex.store import MemoryStore, MissionRecord, get_store
+from cortex.store import MissionRecord, Store, get_store
 from schemas.mission import MissionState, MissionStatus
 
 
@@ -12,7 +12,7 @@ class MissionRunError(ValueError):
     """Raised when a mission cannot be created or run."""
 
 
-def create_agent_from_mapping(data: dict, store: MemoryStore | None = None):
+def create_agent_from_mapping(data: dict, store: Store | None = None):
     from schemas.agent import parse_agent
 
     store = store or get_store()
@@ -24,7 +24,7 @@ def create_agent_from_mapping(data: dict, store: MemoryStore | None = None):
     return agent
 
 
-def create_mission_from_mapping(data: dict, store: MemoryStore | None = None):
+def create_mission_from_mapping(data: dict, store: Store | None = None):
     from schemas.mission import parse_mission
 
     store = store or get_store()
@@ -40,7 +40,7 @@ def create_mission_from_mapping(data: dict, store: MemoryStore | None = None):
     return record
 
 
-def run_mission(name: str, store: MemoryStore | None = None) -> MissionRecord:
+def run_mission(name: str, store: Store | None = None) -> MissionRecord:
     """Execute the mock model once, then apply the completion check."""
     store = store or get_store()
     record = store.get_mission(name)
@@ -50,7 +50,10 @@ def run_mission(name: str, store: MemoryStore | None = None) -> MissionRecord:
     mission = record.mission
     state = mission.status.state
     if state not in {MissionState.DRAFT, MissionState.QUEUED}:
-        raise MissionRunError(f"mission {name} is {state.value} and cannot be run")
+        detail = f"mission {name} is {state.value} and cannot be run"
+        if record.recovery_note:
+            detail = f"{detail}; {record.recovery_note}"
+        raise MissionRunError(detail)
 
     agents = []
     for agent_name in mission.spec.assigned_agents:
@@ -60,7 +63,7 @@ def run_mission(name: str, store: MemoryStore | None = None) -> MissionRecord:
         if agent.spec.model != MOCK_MODEL_NAME:
             raise MissionRunError(
                 f"agent {agent_name} model is {agent.spec.model!r}; "
-                "Day 2 runs the mock model only"
+                "this runtime runs the mock model only"
             )
         agents.append(agent)
 
@@ -78,7 +81,7 @@ def run_mission(name: str, store: MemoryStore | None = None) -> MissionRecord:
     return updated
 
 
-def mission_status(name: str, store: MemoryStore | None = None) -> MissionRecord:
+def mission_status(name: str, store: Store | None = None) -> MissionRecord:
     store = store or get_store()
     record = store.get_mission(name)
     if record is None:

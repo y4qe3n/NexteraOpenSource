@@ -22,6 +22,10 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
+# Local Cortex state
+.cortex/
+*.db
+
 # Editors / OS
 .idea/
 .vscode/

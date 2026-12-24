@@ -1,4 +1,4 @@
-"""In-memory mock mission run and completion check."""
+"""Mock mission run and completion check."""
 
 from copy import deepcopy
 

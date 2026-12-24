@@ -1,7 +1,7 @@
 """Model providers.
 
-This week uses no real provider calls and no paid APIs. Day 2 ships a mock
-adapter that returns deterministic structured output.
+This week uses no real provider calls and no paid APIs. The mock adapter
+returns deterministic structured output.
 """
 
 from cortex.models.base import ModelAdapter, ModelResult

@@ -1,7 +1,8 @@
-"""Local environment checks for the Day 2 CLI."""
+"""Local environment checks for the Cortex CLI."""
 
 from __future__ import annotations
 
+import sqlite3
 import sys
 from dataclasses import dataclass
 
@@ -70,6 +71,20 @@ def run_doctor() -> list[Check]:
         )
     except Exception as exc:
         checks.append(Check("mock-model", False, str(exc)))
+
+    try:
+        conn = sqlite3.connect(":memory:")
+        conn.execute("SELECT 1")
+        conn.close()
+        checks.append(
+            Check(
+                "sqlite",
+                True,
+                f"{sqlite3.sqlite_version}; local file, no server",
+            )
+        )
+    except Exception as exc:  # pragma: no cover
+        checks.append(Check("sqlite", False, str(exc)))
 
     checks.append(Check("paid-apis", True, "none; R0 additional spending"))
     return checks

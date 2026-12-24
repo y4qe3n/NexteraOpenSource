@@ -1,6 +1,6 @@
 """Mission execution loop.
 
-Day 2 runs one mission against the mock model, records the result in memory,
+Day 3 runs one mission against the mock model, persists the result in SQLite,
 and applies a deterministic completion check.
 
 Import submodules directly (`cortex.runtime.runner`,

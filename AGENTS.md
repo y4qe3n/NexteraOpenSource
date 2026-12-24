@@ -7,7 +7,7 @@ Guidance for humans and coding agents working in this repository.
 Nextera Cortex v0.1. Modular monolith in Python. Project lives at the
 repository root.
 
-## Day 2 scope (current)
+## Day 3 scope (current)
 
 - Package skeleton under `cortex/`
 - Pydantic Agent and Mission schemas (`apiVersion: cortex.nextera/v1alpha1`)
@@ -16,12 +16,13 @@ repository root.
 - Commands: `agent create`, `mission create`, `mission run`, `mission status`,
   `doctor`
 - Mock model adapter with deterministic structured output
-- In-memory mission run (no SQLite)
-- Schema, CLI, and mock-run tests under `tests/unit/`
+- SQLite persistence under `cortex/storage` (local file, no server)
+- Interrupted `running` missions recover to `failed` and say so
+- Schema, CLI, mock-run, and persistence tests under `tests/unit/`
 
 ## Do not do in this task / this week unless asked
 
-- Days 3–7 of the week plan: SQLite, tool registry, approval workflow, audit
+- Days 4–7 of the week plan: tool registry, approval workflow, audit
   export, install checklist
 - Web dashboard
 - Real model providers or paid APIs
@@ -30,7 +31,7 @@ repository root.
 
 ## Stack
 
-Python, Pydantic, Typer, PyYAML, Pytest. FastAPI and SQLite come later.
+Python, Pydantic, Typer, PyYAML, Pytest, SQLite. FastAPI comes later.
 
 ## Tests
 
@@ -42,7 +43,9 @@ python3 -m pytest
 Schema tests must accept the canonical valid Agent (`ares`) and Mission, and
 reject invalid documents. CLI tests cover create, mock run, status, and
 doctor. A mock run must not mark the sample mission completed just because
-the model claims it finished.
+the model claims it finished. Persistence tests open a new storage
+connection and read the same mission back. A restart mid-run must not mark
+a mission completed.
 
 ## Security
 

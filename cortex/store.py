@@ -1,17 +1,23 @@
-"""In-memory agent and mission registry.
+"""Agent and mission registry.
 
-Day 2 keeps created resources and mock-run results in process memory.
-Persistence across restart is Day 3.
+Day 3 persists created resources and mock-run results in a local SQLite file
+so a mission survives a process restart. MemoryStore remains available for
+isolated unit tests.
 """
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
 
 from cortex.models.base import ModelResult
 from cortex.runtime.completion import CompletionCheck
 from schemas.agent import Agent
 from schemas.mission import Mission
+
+DEFAULT_DB_RELATIVE = Path(".cortex") / "cortex.db"
 
 
 @dataclass
@@ -19,6 +25,21 @@ class MissionRecord:
     mission: Mission
     last_result: ModelResult | None = None
     completion: CompletionCheck | None = None
+    recovery_note: str | None = None
+
+
+class Store(Protocol):
+    """Persistence backend used by the CLI and mock runner."""
+
+    def put_agent(self, agent: Agent) -> None: ...
+
+    def get_agent(self, name: str) -> Agent | None: ...
+
+    def put_mission(self, record: MissionRecord) -> None: ...
+
+    def get_mission(self, name: str) -> MissionRecord | None: ...
+
+    def close(self) -> None: ...
 
 
 @dataclass
@@ -38,15 +59,40 @@ class MemoryStore:
     def get_mission(self, name: str) -> MissionRecord | None:
         return self.missions.get(name)
 
+    def close(self) -> None:
+        return None
 
-_STORE = MemoryStore()
+
+_STORE: Store | None = None
 
 
-def get_store() -> MemoryStore:
+def default_db_path() -> Path:
+    """Return the SQLite file path.
+
+    ``CORTEX_DB`` wins when set. Otherwise the file lives at
+    ``.cortex/cortex.db`` under the current working directory.
+    """
+    override = os.environ.get("CORTEX_DB")
+    if override:
+        return Path(override)
+    return Path.cwd() / DEFAULT_DB_RELATIVE
+
+
+def get_store() -> Store:
+    """Return the process store, opening SQLite and recovering interrupted runs."""
+    global _STORE
+    if _STORE is None:
+        from cortex.storage.sqlite import SQLiteStore
+
+        store = SQLiteStore(default_db_path())
+        store.recover_interrupted_runs()
+        _STORE = store
     return _STORE
 
 
 def reset_store() -> None:
-    """Replace the process store. Used by tests and CLI isolation."""
+    """Close and drop the process store. Used by tests and CLI isolation."""
     global _STORE
-    _STORE = MemoryStore()
+    if _STORE is not None:
+        _STORE.close()
+    _STORE = None
