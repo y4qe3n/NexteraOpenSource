@@ -26,7 +26,7 @@ from cortex.store import MissionRecord, get_store
 
 app = typer.Typer(
     name="cortex",
-    help="Nextera Cortex — local mission runtime (Day 6: completion report and audit export).",
+    help="Nextera Cortex — local mission runtime (v0.1).",
     no_args_is_help=True,
 )
 agent_app = typer.Typer(help="Create and inspect agents.", no_args_is_help=True)

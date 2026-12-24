@@ -74,3 +74,6 @@ the exact tool and parameters. Runtime also enforces `maxSteps` and the R0
 Day 6 does not change the Agent or Mission schema. A finished mission
 produces a structured completion report from `completionCriteria`. Audit
 export is an operator command, not a stored schema resource.
+
+Day 7 does not change the Agent or Mission schema. Install and checklist
+runs use the JSON files in `schemas/examples/`.

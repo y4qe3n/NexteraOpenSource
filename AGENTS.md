@@ -7,7 +7,7 @@ Guidance for humans and coding agents working in this repository.
 Nextera Cortex v0.1. Modular monolith in Python. Project lives at the
 repository root.
 
-## Day 6 scope (current)
+## Day 7 scope (current)
 
 - Package skeleton under `cortex/`
 - Pydantic Agent and Mission schemas (`apiVersion cortex.nextera/v1alpha1`)
@@ -34,16 +34,19 @@ repository root.
   and policy version. Model private reasoning is not stored
 - `cortex audit export` writes a redacted history; secrets and raw
   credentials must not appear
+- Local install and first-run steps in `README.md` that match the real CLI
+- Checklist configuration files under `schemas/examples/`
+- Recorded v0.1 checklist in `docs/v0.1-checklist.md`
 - Schema, CLI, mock-run, persistence, tool-policy, approval, report, audit,
   and security tests under `tests/unit/`
 
 ## Do not do in this task / this week unless asked
 
-- Day 7 of the week plan: install docs and the full v0.1 checklist pass
 - Web dashboard
 - Real model providers or paid APIs
 - Unrestricted shell tools, network tools, or messaging tools
 - Weakening deny-by-default permissions
+- New product features beyond v0.1 checklist gaps
 
 ## Stack
 
@@ -66,7 +69,8 @@ prohibited tool denied with no side effect. Approval tests must cover
 approve, reject, parameter mismatch, cancel, step limit, and R0 deny.
 Security tests must show that an injected instruction cannot bypass an
 approval gate, a denied tool has no side effect, and an approval cannot be
-reused for different parameters.
+reused for different parameters. Example documents under `schemas/examples/`
+must validate.
 
 ## Security
 
