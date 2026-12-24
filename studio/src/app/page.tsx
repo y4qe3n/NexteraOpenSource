@@ -6,8 +6,11 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PageHeader } from "@/components/PageHeader";
+import CountUp from "@/components/react-bits/CountUp";
+import SpotlightCard from "@/components/react-bits/SpotlightCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, post } from "@/lib/api";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Overview } from "@/lib/types";
 
 export default function OverviewPage() {
@@ -60,12 +63,18 @@ export default function OverviewPage() {
         <p className="text-sm text-muted">Loading runtime…</p>
       ) : (
         <>
-          <dl className="glass grid grid-cols-2 overflow-hidden xl:grid-cols-4">
-            <Metric label="Active missions" value={String(data.activeMissionCount)} />
-            <Metric label="Available agents" value={String(data.agentCount)} />
-            <Metric label="Pending approvals" value={String(data.pendingApprovalCount)} />
-            <Metric label="Spend" value={`R${data.spendZAR}`} hint="budget R0" />
-          </dl>
+          <SpotlightCard
+            theme="light"
+            spotlightColor="#8ec5ff"
+            className="glass overflow-hidden rounded-[22px] border-0 bg-transparent p-0 shadow-none"
+          >
+            <dl className="grid grid-cols-2 xl:grid-cols-4">
+              <Metric label="Active missions" value={data.activeMissionCount} />
+              <Metric label="Available agents" value={data.agentCount} />
+              <Metric label="Pending approvals" value={data.pendingApprovalCount} />
+              <Metric label="Spend" value={data.spendZAR} prefix="R" hint="budget R0" />
+            </dl>
+          </SpotlightCard>
 
           {data.agentCount === 0 && data.missionCount === 0 ? (
             <EmptyState
@@ -135,15 +144,32 @@ function Metric({
   label,
   value,
   hint,
+  prefix,
 }: {
   label: string;
-  value: string;
+  value: number;
   hint?: string;
+  prefix?: string;
 }) {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    setReduceMotion(prefersReducedMotion());
+  }, []);
+
   return (
     <div className="border-b border-white/50 px-4 py-4 odd:border-r xl:border-b-0 xl:border-r xl:px-5 xl:py-5 xl:last:border-r-0">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="tabular mt-2 text-2xl font-medium tracking-[-0.03em] xl:text-3xl">{value}</dd>
+      <dd className="tabular mt-2 text-2xl font-medium tracking-[-0.03em] xl:text-3xl">
+        {reduceMotion ? (
+          <>
+            {prefix}
+            {value}
+          </>
+        ) : (
+          <CountUp to={value} duration={0.7} trigger="load" prefix={prefix} />
+        )}
+      </dd>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
   );

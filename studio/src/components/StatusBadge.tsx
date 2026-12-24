@@ -1,16 +1,18 @@
-const TONE: Record<string, string> = {
-  draft: "text-muted",
-  queued: "text-platinum",
-  running: "text-electric",
-  awaiting_approval: "text-warn",
-  verifying: "text-warn",
-  completed: "text-ok",
-  failed: "text-danger",
-  cancelled: "text-muted",
-  pending: "text-warn",
-  approved: "text-ok",
-  rejected: "text-danger",
-  mismatched: "text-danger",
+import { Badge } from "@/components/ui/badge";
+
+const VARIANT: Record<string, "default" | "muted" | "ok" | "warn" | "danger" | "electric"> = {
+  draft: "muted",
+  queued: "default",
+  running: "electric",
+  awaiting_approval: "warn",
+  verifying: "warn",
+  completed: "ok",
+  failed: "danger",
+  cancelled: "muted",
+  pending: "warn",
+  approved: "ok",
+  rejected: "danger",
+  mismatched: "danger",
 };
 
 const PIP: Record<string, string> = {
@@ -29,14 +31,12 @@ const PIP: Record<string, string> = {
 };
 
 export function StatusBadge({ value }: { value: string }) {
-  const tone = TONE[value] ?? "text-platinum";
+  const variant = VARIANT[value] ?? "default";
   const pip = PIP[value] ?? "bg-platinum";
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-2.5 py-1 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ${tone}`}
-    >
+    <Badge variant={variant}>
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pip}`} aria-hidden="true" />
       {value.replaceAll("_", " ")}
-    </span>
+    </Badge>
   );
 }
