@@ -1,4 +1,4 @@
-# Security notes — Cortex v0.1 Day 1
+# Security notes — Cortex v0.1
 
 These rules apply to the foundation in this repository. Runtime enforcement
 lands on later days of the one-week plan; the schema and defaults already
@@ -57,9 +57,10 @@ and mission budgets are schema-capped at `0`.
 
 ## No real provider calls this week
 
-`cortex.models` is a reserved package. Day 2 introduces a mock model that
-runs one mission with no API cost. Do not add provider SDKs, API keys, or
-network calls to paid services in this week's work.
+Day 2 ships a mock model that runs one mission with no API cost. The mock
+adapter is local and deterministic. Do not add provider SDKs, API keys, or
+network calls to paid services in this week's work. A model claiming it
+finished is not completion.
 
 ## Out of scope for this week
 

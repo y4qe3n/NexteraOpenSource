@@ -1,11 +1,12 @@
 # Nextera Cortex
 
 Local-first agent mission runtime. This repository currently holds the **v0.1
-Day 1 foundation**: package skeleton, Agent and Mission schemas, and
-deny-by-default security notes.
+Day 2 CLI**: Day 1 schemas plus a Typer CLI and a mock model that runs one
+mission with no API cost.
 
 The web dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are out of this week's plan.
+runtime, vault, and integrations are out of this week's plan. SQLite
+persistence is Day 3.
 
 ## Layout
 
@@ -13,17 +14,18 @@ runtime, vault, and integrations are out of this week's plan.
 cortex/           modular monolith packages
   agents/         agent identity (schema in schemas/)
   missions/       mission unit of work (schema in schemas/)
-  runtime/        execution loop (Day 2+)
+  runtime/        mock execution loop and completion check
   policies/       deny-by-default checks (Day 4+)
   approvals/      human approval (Day 5+)
-  models/         model providers; mock later; no paid APIs this week
+  models/         mock model adapter; no paid APIs this week
   tools/          tool registry (Day 4+)
   skills/         named skills
   memory/         scoped memory (later)
   audit/          audit trail (Day 6+)
   storage/        persistence (Day 3+)
+  cli.py          Typer entry point (`cortex`)
 schemas/          Pydantic Agent and Mission resources
-tests/unit/       schema validation tests
+tests/unit/       schema, CLI, and mock-run tests
 docs/             schema notes
 ```
 
@@ -44,6 +46,27 @@ acceptance criteria.
 
 Canonical examples: `schemas.agent.ARES_AGENT` and
 `schemas.mission.SAMPLE_MISSION`.
+
+## CLI
+
+```bash
+python3 -m pip install -e ".[dev]"
+cortex doctor
+cortex agent create schemas/examples/ares.agent.json
+cortex mission create schemas/examples/qualify-inbound-lead.mission.json
+cortex mission run qualify-inbound-lead
+cortex mission status qualify-inbound-lead
+```
+
+`cortex agent create` and `cortex mission create` accept JSON or YAML.
+Day 2 keeps agents, missions, and mock-run results in process memory, so
+those commands share state only inside one process. Persistence across
+restart is Day 3.
+
+The sample mission stays in `verifying` after a mock run: its criteria
+require a workspace brief and human acceptance. A mission is marked
+`completed` only when a deterministic check finds that the mock output
+satisfies every completion criterion.
 
 ## Develop
 
