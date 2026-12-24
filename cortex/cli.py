@@ -20,7 +20,7 @@ from cortex.store import MissionRecord
 
 app = typer.Typer(
     name="cortex",
-    help="Nextera Cortex — local mission runtime (Day 2: CLI and mock model).",
+    help="Nextera Cortex — local mission runtime (Day 3: SQLite persistence).",
     no_args_is_help=True,
 )
 agent_app = typer.Typer(help="Create and inspect agents.", no_args_is_help=True)
@@ -87,7 +87,7 @@ def mission_run(name: str = typer.Argument(..., help="Mission name.")) -> None:
 
 @mission_app.command("status")
 def mission_status_cmd(name: str = typer.Argument(..., help="Mission name.")) -> None:
-    """Print the in-memory status of a mission."""
+    """Print the persisted status of a mission."""
     try:
         record = mission_status(name)
     except MissionRunError as exc:
@@ -97,7 +97,7 @@ def mission_status_cmd(name: str = typer.Argument(..., help="Mission name.")) ->
 
 @app.command("doctor")
 def doctor() -> None:
-    """Check that the local Day 2 runtime can run a mock mission."""
+    """Check that the local runtime can persist and run a mock mission."""
     checks = run_doctor()
     for item in checks:
         mark = "ok" if item.ok else "FAIL"
@@ -110,6 +110,8 @@ def _print_status(record: MissionRecord) -> None:
     mission = record.mission
     typer.echo(f"{mission.metadata.name}: {mission.status.state.value}")
     typer.echo(f"objective: {mission.spec.objective}")
+    if record.recovery_note:
+        typer.echo(f"recovery: {record.recovery_note}")
     if record.last_result is None:
         typer.echo("model: not run")
         return

@@ -55,3 +55,7 @@ not a completion criterion.
 Day 2 runs a mission with the mock model and then applies a deterministic
 check. The sample mission stays in `verifying` because its criteria require a
 workspace brief and human acceptance.
+
+Day 3 persists mission `status.state` in SQLite. If a process stops while a
+mission is `running`, the next open recovers it to `failed` and records why.
+Recovery does not mark the mission completed.

@@ -1,4 +1,4 @@
-"""Model adapter types. Day 2 ships a mock adapter only."""
+"""Model adapter types. This week ships a mock adapter only."""
 
 from __future__ import annotations
 
