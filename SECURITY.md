@@ -55,7 +55,10 @@ the action unexecuted. Cancel stops a running or waiting mission without
 marking it completed.
 
 An agent claiming it finished is not completion. Completion requires the
-mission `completionCriteria`.
+mission `completionCriteria`. Day 6 writes a structured completion report
+from those criteria. Injected instructions in model output or tool
+arguments cannot bypass an approval gate. An approval cannot be reused for
+different parameters. A denied tool has no side effect.
 
 ## R0 additional spending
 
@@ -69,10 +72,12 @@ Day 2 ships a mock model that runs one mission with no API cost. The mock
 adapter is local and deterministic. Day 3 stores agents, missions, and run
 status in a local SQLite file. Day 4 checks tool requests against policy
 before any local tool runs. Day 5 adds parameter-bound approval, cancel,
-step limits, and R0 deny. Do not add provider SDKs, API keys, or
-network calls to paid services in this week's work. A model claiming it
-finished is not completion. A restart mid-run must not mark a mission
-completed.
+step limits, and R0 deny. Day 6 records audit events and exports a
+redacted history. Secrets and raw credentials must not appear in that
+export. Model private reasoning is not stored. Do not add provider SDKs,
+API keys, or network calls to paid services in this week's work. A model
+claiming it finished is not completion. A restart mid-run must not mark a
+mission completed.
 
 ## Out of scope for this week
 

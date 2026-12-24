@@ -25,14 +25,22 @@ _CONTAINS = re.compile(
 
 
 @dataclass(frozen=True)
+class CriterionResult:
+    criterion: str
+    passed: bool
+
+
+@dataclass(frozen=True)
 class CompletionCheck:
     satisfied: bool
     unmet: tuple[str, ...]
+    criteria: tuple[CriterionResult, ...] = ()
 
 
 def evaluate_completion(mission: Mission, result: ModelResult) -> CompletionCheck:
     """Return whether mock output independently meets completion criteria."""
     unmet: list[str] = []
+    criteria: list[CriterionResult] = []
     deliverables = {
         name: text
         for name, text in result.deliverables.items()
@@ -46,12 +54,18 @@ def evaluate_completion(mission: Mission, result: ModelResult) -> CompletionChec
     combined = "\n".join(deliverables.values()).lower()
 
     for criterion in mission.spec.completion_criteria:
-        if not _criterion_met(criterion, deliverables, combined):
+        passed = _criterion_met(criterion, deliverables, combined)
+        criteria.append(CriterionResult(criterion=criterion, passed=passed))
+        if not passed:
             unmet.append(criterion)
 
     # Deduplicate while preserving order.
     unique = tuple(dict.fromkeys(unmet))
-    return CompletionCheck(satisfied=not unique, unmet=unique)
+    return CompletionCheck(
+        satisfied=not unique,
+        unmet=unique,
+        criteria=tuple(criteria),
+    )
 
 
 def _criterion_met(

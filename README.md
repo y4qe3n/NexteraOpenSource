@@ -1,13 +1,14 @@
 # Nextera Cortex
 
 Local-first agent mission runtime. This repository currently holds the **v0.1
-Day 5 runtime**: Day 1 schemas, a Typer CLI, a mock model, SQLite
+Day 6 runtime**: Day 1 schemas, a Typer CLI, a mock model, SQLite
 persistence, a tool registry, deny-by-default policy, parameter-bound human
-approval, cancel, step limits, and R0 budget enforcement.
+approval, cancel, step limits, R0 budget enforcement, a structured
+completion report, and redacted audit export.
 
 The web dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are out of this week's plan. Completion
-report polish and audit export come later in the week.
+runtime, vault, and integrations are out of this week's plan. Install docs
+and the full v0.1 checklist pass come on Day 7.
 
 ## Layout
 
@@ -22,11 +23,12 @@ cortex/           modular monolith packages
   tools/          tool registry and gateway
   skills/         named skills
   memory/         scoped memory (later)
-  audit/          audit trail (Day 6+)
+  audit/          audit trail and redacted export
   storage/        SQLite persistence (local file, no server)
   cli.py          Typer entry point (`cortex`)
 schemas/          Pydantic Agent and Mission resources
-tests/unit/       schema, CLI, mock-run, persistence, tool, and approval tests
+tests/unit/       schema, CLI, mock-run, persistence, tool, approval, report,
+                  audit, and security tests
 docs/             schema notes
 ```
 
@@ -88,6 +90,8 @@ cortex approval list
 cortex approval approve <id>
 cortex approval reject <id>
 cortex mission cancel qualify-inbound-lead
+cortex mission report qualify-inbound-lead
+cortex audit export
 ```
 
 `cortex agent create` and `cortex mission create` accept JSON or YAML.
@@ -107,7 +111,16 @@ A mission waiting in `awaiting_approval` stays waiting.
 The sample mission stays in `verifying` after a mock run: its criteria
 require a workspace brief and human acceptance. A mission is marked
 `completed` only when a deterministic check finds that the mock output
-satisfies every completion criterion.
+satisfies every completion criterion. A finished mission produces a
+structured completion report with the objective, status, criteria results,
+and artifact or evidence pointers. `cortex mission report <name>` prints
+that report.
+
+Runtime records audit events for tool requests, policy decisions, approvals,
+denials, and execution results. Each event includes agent, mission, tool,
+decision, reason, and policy version. Model private reasoning is not stored.
+`cortex audit export` writes a redacted history; secrets and raw credentials
+are replaced before the export is written.
 
 ## Develop
 

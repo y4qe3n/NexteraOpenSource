@@ -70,3 +70,7 @@ the tool and that action is listed, the decision is review: the mission
 moves to `awaiting_approval` and the tool does not run. The approval stores
 the exact tool and parameters. Runtime also enforces `maxSteps` and the R0
 `budgetZAR` cap.
+
+Day 6 does not change the Agent or Mission schema. A finished mission
+produces a structured completion report from `completionCriteria`. Audit
+export is an operator command, not a stored schema resource.

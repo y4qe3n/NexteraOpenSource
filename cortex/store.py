@@ -3,6 +3,7 @@
 Day 3 persists created resources and mock-run results in a local SQLite file
 so a mission survives a process restart. Day 4 also persists tool outcomes.
 Day 5 persists parameter-bound approvals and in-run progress.
+Day 6 persists audit events for redacted export.
 MemoryStore remains available for isolated unit tests.
 """
 
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Protocol
 
 from cortex.approvals.models import Approval
+from cortex.audit.models import AuditEvent
 from cortex.models.base import ModelResult
 from cortex.runtime.completion import CompletionCheck
 from cortex.tools.base import ToolRequest, ToolResult
@@ -54,6 +56,10 @@ class Store(Protocol):
 
     def list_approvals(self, mission_name: str | None = None) -> list[Approval]: ...
 
+    def append_audit_event(self, event: AuditEvent) -> None: ...
+
+    def list_audit_events(self, mission_name: str | None = None) -> list[AuditEvent]: ...
+
     def close(self) -> None: ...
 
 
@@ -62,6 +68,7 @@ class MemoryStore:
     agents: dict[str, Agent] = field(default_factory=dict)
     missions: dict[str, MissionRecord] = field(default_factory=dict)
     approvals: dict[str, Approval] = field(default_factory=dict)
+    audit_events: list[AuditEvent] = field(default_factory=list)
 
     def put_agent(self, agent: Agent) -> None:
         self.agents[agent.metadata.name] = agent
@@ -86,6 +93,14 @@ class MemoryStore:
         if mission_name is not None:
             items = [item for item in items if item.mission_name == mission_name]
         return items
+
+    def append_audit_event(self, event: AuditEvent) -> None:
+        self.audit_events.append(event)
+
+    def list_audit_events(self, mission_name: str | None = None) -> list[AuditEvent]:
+        if mission_name is None:
+            return list(self.audit_events)
+        return [item for item in self.audit_events if item.mission == mission_name]
 
     def close(self) -> None:
         return None

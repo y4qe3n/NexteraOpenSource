@@ -7,15 +7,15 @@ Guidance for humans and coding agents working in this repository.
 Nextera Cortex v0.1. Modular monolith in Python. Project lives at the
 repository root.
 
-## Day 5 scope (current)
+## Day 6 scope (current)
 
 - Package skeleton under `cortex/`
 - Pydantic Agent and Mission schemas (`apiVersion cortex.nextera/v1alpha1`)
 - Deny-by-default security notes in `SECURITY.md`
 - Typer CLI entry point `cortex`
 - Commands: `agent create`, `mission create`, `mission run`, `mission status`,
-  `mission cancel`, `approval list`, `approval approve`, `approval reject`,
-  `doctor`
+  `mission cancel`, `mission report`, `approval list`, `approval approve`,
+  `approval reject`, `audit export`, `doctor`
 - Mock model adapter with deterministic structured output
 - SQLite persistence under `cortex/storage` (local file, no server)
 - Interrupted `running` missions recover to `failed` and say so
@@ -26,13 +26,20 @@ repository root.
   the mission moves to `awaiting_approval` and the tool does not run
 - Approvals are bound to the exact tool and parameters
 - `maxSteps` and the R0 `budgetZAR` cap are enforced at runtime
-- Schema, CLI, mock-run, persistence, tool-policy, and approval tests under
-  `tests/unit/`
+- A finished mission produces a structured completion report: objective,
+  status, criteria results, and artifact or evidence pointers
+- A mission is completed only when every completion criterion passes
+- Audit events record tool requests, policy decisions, approvals, denials,
+  and execution results, including agent, mission, tool, decision, reason,
+  and policy version. Model private reasoning is not stored
+- `cortex audit export` writes a redacted history; secrets and raw
+  credentials must not appear
+- Schema, CLI, mock-run, persistence, tool-policy, approval, report, audit,
+  and security tests under `tests/unit/`
 
 ## Do not do in this task / this week unless asked
 
-- Days 6–7 of the week plan: completion report polish, audit export, install
-  checklist
+- Day 7 of the week plan: install docs and the full v0.1 checklist pass
 - Web dashboard
 - Real model providers or paid APIs
 - Unrestricted shell tools, network tools, or messaging tools
@@ -57,6 +64,9 @@ connection and read the same mission back. A restart mid-run must not mark
 a mission completed. Tool tests must show a permitted tool running and a
 prohibited tool denied with no side effect. Approval tests must cover
 approve, reject, parameter mismatch, cancel, step limit, and R0 deny.
+Security tests must show that an injected instruction cannot bypass an
+approval gate, a denied tool has no side effect, and an approval cannot be
+reused for different parameters.
 
 ## Security
 
