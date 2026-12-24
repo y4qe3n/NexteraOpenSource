@@ -39,7 +39,7 @@ export default function AgentDetailPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <PageHeader kicker="Agents" title={name} />
+        <PageHeader title={name} />
         <ErrorBanner message={error} />
         <Link href="/agents" className="text-sm text-electric hover:underline">
           Back to agents
@@ -54,60 +54,59 @@ export default function AgentDetailPage() {
 
   const permissions = agent.spec.permissions;
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        kicker="Configured agent"
         title={agent.metadata.name}
         detail={agent.spec.role}
         actions={
-          <Link href="/agents" className="text-sm text-electric hover:underline">
+          <Link href="/agents" className="text-sm font-medium text-[#0066d6] hover:underline">
             Back to agents
           </Link>
         }
       />
-      <div className="grid gap-3 md:grid-cols-3">
+      <dl className="glass grid overflow-hidden md:grid-cols-3">
         <Field label="Department" value={agent.spec.department} />
         <Field label="Model" value={agent.spec.model} />
         <Field label="Autonomy" value={agent.spec.autonomy} />
         <Field label="Max steps" value={String(agent.spec.limits.maxSteps)} />
         <Field label="Max runtime" value={`${agent.spec.limits.maxRuntimeSeconds}s`} />
         <Field label="Budget" value={`R${agent.spec.limits.budgetZAR}`} />
-      </div>
-      <section className="border border-line bg-panel p-4">
-        <h3 className="text-sm font-medium">Permissions</h3>
-        <dl className="mt-3 grid gap-2 text-sm md:grid-cols-2">
+      </dl>
+      <section className="glass p-5">
+        <h2 className="text-base font-medium">Permissions</h2>
+        <dl className="mt-4 grid grid-cols-1 border-t border-white/50 text-sm md:grid-cols-2">
           <Perm label="Filesystem" value={permissions.filesystem} />
           <Perm label="Network" value={permissions.network} />
           <Perm label="Messaging" value={permissions.messaging} />
           <Perm label="Purchases" value={permissions.purchases} />
         </dl>
         <p className="mt-4 font-mono text-xs text-muted">
-          allowedTools:{" "}
+          Allowed tools:{" "}
           {permissions.allowedTools.length
             ? permissions.allowedTools.join(", ")
             : "none (deny by default)"}
         </p>
       </section>
       <section>
-        <h3 className="mb-2 text-sm font-medium">Skills</h3>
+        <h2 className="mb-3 text-base font-medium">Skills</h2>
         {agent.spec.skills.length === 0 ? (
           <EmptyState title="No skills listed" detail="This agent document has an empty skills list." />
         ) : (
-          <ul className="border border-line">
+          <ul className="glass overflow-hidden">
             {agent.spec.skills.map((skill) => (
-              <li key={skill} className="border-b border-line px-4 py-2 font-mono text-sm last:border-b-0">
+              <li key={skill} className="border-b border-white/50 px-4 py-3 font-mono text-sm last:border-b-0">
                 {skill}
               </li>
             ))}
           </ul>
         )}
       </section>
-      <section className="border border-line bg-panel p-4 text-sm">
-        <h3 className="font-medium">Memory</h3>
+      <section className="glass p-5 text-sm">
+        <h2 className="font-medium">Memory</h2>
         <p className="mt-2 text-muted">
           {agent.spec.memory.enabled
-            ? `enabled · scope ${agent.spec.memory.scope}`
-            : "disabled"}
+            ? `Enabled, scope ${agent.spec.memory.scope}`
+            : "Disabled"}
         </p>
         <p className="mt-2 text-muted">
           Memory runtime is not active in this build. The field is shown from the stored agent document.
@@ -119,18 +118,18 @@ export default function AgentDetailPage() {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-line bg-panel px-4 py-3">
-      <p className="font-mono text-[11px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 text-sm">{value}</p>
+    <div className="border-b border-white/50 px-5 py-4 md:border-r md:[&:nth-child(3n)]:border-r-0">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1 text-sm">{value}</dd>
     </div>
   );
 }
 
 function Perm({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-line py-2">
+    <div className="grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-white/50 py-2 md:odd:pr-6 md:even:border-l md:even:pl-6">
       <dt className="text-muted">{label}</dt>
-      <dd className="font-mono text-xs">{value}</dd>
+      <dd className="min-w-0 font-mono text-xs break-words">{value}</dd>
     </div>
   );
 }

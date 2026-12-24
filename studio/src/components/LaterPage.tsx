@@ -10,7 +10,10 @@ export function LaterPage({
 }) {
   return (
     <div>
-      <PageHeader kicker="Not in this runtime" title={title} />
+      <PageHeader
+        title={title}
+        detail="This area is listed so the console stays honest about what the runtime can do."
+      />
       <EmptyState title={`${title} is not available`} detail={detail} />
     </div>
   );

@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Outfit } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
 
-const ibmSans = IBM_Plex_Sans({
-  variable: "--font-ibm-sans",
+const outfit = Outfit({
+  variable: "--font-studio-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
-const ibmMono = IBM_Plex_Mono({
-  variable: "--font-ibm-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-studio-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +29,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${ibmSans.variable} ${ibmMono.variable} antialiased`}>
+      <head>
+        <meta name="theme-color" content="#eef4fb" />
+      </head>
+      <body className={`${outfit.variable} ${plexMono.variable} antialiased`}>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <Shell>{children}</Shell>
       </body>
     </html>

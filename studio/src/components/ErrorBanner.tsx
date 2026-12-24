@@ -3,7 +3,11 @@ export function ErrorBanner({ message }: { message: string | null }) {
     return null;
   }
   return (
-    <div className="border border-danger bg-panel px-4 py-3 text-sm text-danger">
+    <div
+      role="alert"
+      aria-live="polite"
+      className="glass border-[#f0b4af] px-4 py-3 text-sm text-danger"
+    >
       {message}
     </div>
   );

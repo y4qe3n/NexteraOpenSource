@@ -1,3 +1,5 @@
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+
 export function EmptyState({
   title,
   detail,
@@ -6,9 +8,11 @@ export function EmptyState({
   detail: string;
 }) {
   return (
-    <div className="border border-line bg-panel px-5 py-8">
-      <p className="text-sm font-medium text-platinum">{title}</p>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{detail}</p>
-    </div>
+    <Card>
+      <CardContent className="py-10">
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{detail}</CardDescription>
+      </CardContent>
+    </Card>
   );
 }

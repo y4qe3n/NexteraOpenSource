@@ -1,25 +1,42 @@
-const TONE: Record<string, string> = {
-  draft: "border-line text-muted",
-  queued: "border-line text-platinum",
-  running: "border-electric text-electric",
-  awaiting_approval: "border-warn text-warn",
-  verifying: "border-warn text-warn",
-  completed: "border-ok text-ok",
-  failed: "border-danger text-danger",
-  cancelled: "border-line text-muted",
-  pending: "border-warn text-warn",
-  approved: "border-ok text-ok",
-  rejected: "border-danger text-danger",
-  mismatched: "border-danger text-danger",
+import { Badge } from "@/components/ui/badge";
+
+const VARIANT: Record<string, "default" | "muted" | "ok" | "warn" | "danger" | "electric"> = {
+  draft: "muted",
+  queued: "default",
+  running: "electric",
+  awaiting_approval: "warn",
+  verifying: "warn",
+  completed: "ok",
+  failed: "danger",
+  cancelled: "muted",
+  pending: "warn",
+  approved: "ok",
+  rejected: "danger",
+  mismatched: "danger",
+};
+
+const PIP: Record<string, string> = {
+  draft: "bg-muted",
+  queued: "bg-platinum",
+  running: "bg-electric",
+  awaiting_approval: "bg-warn",
+  verifying: "bg-warn",
+  completed: "bg-ok",
+  failed: "bg-danger",
+  cancelled: "bg-muted",
+  pending: "bg-warn",
+  approved: "bg-ok",
+  rejected: "bg-danger",
+  mismatched: "bg-danger",
 };
 
 export function StatusBadge({ value }: { value: string }) {
-  const tone = TONE[value] ?? "border-line text-platinum";
+  const variant = VARIANT[value] ?? "default";
+  const pip = PIP[value] ?? "bg-platinum";
   return (
-    <span
-      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide ${tone}`}
-    >
+    <Badge variant={variant}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pip}`} aria-hidden="true" />
       {value.replaceAll("_", " ")}
-    </span>
+    </Badge>
   );
 }

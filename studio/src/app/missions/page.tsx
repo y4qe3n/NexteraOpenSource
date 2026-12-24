@@ -53,17 +53,20 @@ export default function MissionsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        kicker="Work"
         title="Missions"
         detail="Open a mission to start or cancel it, then read status and the completion report from the runtime."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="mission-example">
+              Mission example
+            </label>
             <select
+              id="mission-example"
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
-              className="border border-line bg-midnight px-2 py-1.5 text-sm"
+              className="glass-inset min-h-11 px-3 text-sm text-platinum"
             >
               {examples.map((name) => (
                 <option key={name} value={name}>
@@ -72,7 +75,7 @@ export default function MissionsPage() {
               ))}
             </select>
             <Button tone="primary" onClick={() => void createExample()} disabled={busy || !selected}>
-              Create from example
+              {busy ? "Creating…" : "Create from example"}
             </Button>
           </div>
         }
@@ -84,32 +87,32 @@ export default function MissionsPage() {
           detail="Create the assigned agent first, then create a shipped mission example. Names are unique in one store."
         />
       ) : (
-        <div className="overflow-x-auto border border-line">
+        <div className="glass overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-midnight font-mono text-[11px] uppercase tracking-wide text-muted">
+            <thead className="bg-white/35 text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Mission</th>
-                <th className="px-4 py-2 font-medium">State</th>
-                <th className="px-4 py-2 font-medium">Agents</th>
-                <th className="px-4 py-2 font-medium">Steps</th>
-                <th className="px-4 py-2 font-medium">Spend</th>
+                <th className="px-4 py-3 font-medium">Mission</th>
+                <th className="px-4 py-3 font-medium">State</th>
+                <th className="px-4 py-3 font-medium">Agents</th>
+                <th className="px-4 py-3 font-medium">Steps</th>
+                <th className="px-4 py-3 font-medium">Spend</th>
               </tr>
             </thead>
             <tbody>
               {missions.map((mission) => (
-                <tr key={mission.name} className="border-t border-line">
-                  <td className="px-4 py-3">
+                <tr key={mission.name} className="border-t border-white/50 hover:bg-white/35">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <Link href={`/missions/${mission.name}`} className="text-electric hover:underline">
                       {mission.name}
                     </Link>
-                    <p className="mt-1 text-xs text-muted">{mission.objective}</p>
+                    <p className="mt-1 max-w-xl text-xs text-muted">{mission.objective}</p>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge value={mission.state} />
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{mission.assignedAgents.join(", ")}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{mission.stepsUsed}</td>
-                  <td className="px-4 py-3 font-mono text-xs">R{mission.spentZAR}</td>
+                  <td className="tabular px-4 py-3 font-mono text-xs">{mission.stepsUsed}</td>
+                  <td className="tabular px-4 py-3 font-mono text-xs">R{mission.spentZAR}</td>
                 </tr>
               ))}
             </tbody>

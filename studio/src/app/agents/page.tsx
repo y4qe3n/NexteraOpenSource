@@ -52,17 +52,20 @@ export default function AgentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        kicker="Identity"
         title="Agents"
         detail="Configured agents stored by the runtime. Open one to inspect role, limits, and deny-by-default permissions."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="agent-example">
+              Agent example
+            </label>
             <select
+              id="agent-example"
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
-              className="border border-line bg-midnight px-2 py-1.5 text-sm"
+              className="glass-inset min-h-11 px-3 text-sm text-platinum"
             >
               {examples.map((name) => (
                 <option key={name} value={name}>
@@ -71,7 +74,7 @@ export default function AgentsPage() {
               ))}
             </select>
             <Button tone="primary" onClick={() => void createExample()} disabled={busy || !selected}>
-              Create from example
+              {busy ? "Creating…" : "Create from example"}
             </Button>
           </div>
         }
@@ -83,20 +86,20 @@ export default function AgentsPage() {
           detail="Create a shipped example such as ares-tools.agent.json. The API writes the same record the CLI would create."
         />
       ) : (
-        <div className="overflow-x-auto border border-line">
+        <div className="glass overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-midnight font-mono text-[11px] uppercase tracking-wide text-muted">
+            <thead className="bg-white/35 text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">Role</th>
-                <th className="px-4 py-2 font-medium">Department</th>
-                <th className="px-4 py-2 font-medium">Model</th>
-                <th className="px-4 py-2 font-medium">Autonomy</th>
+                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">Role</th>
+                <th className="px-4 py-3 font-medium">Department</th>
+                <th className="px-4 py-3 font-medium">Model</th>
+                <th className="px-4 py-3 font-medium">Autonomy</th>
               </tr>
             </thead>
             <tbody>
               {agents.map((agent) => (
-                <tr key={agent.metadata.name} className="border-t border-line">
+                <tr key={agent.metadata.name} className="border-t border-white/50 hover:bg-white/35">
                   <td className="px-4 py-3">
                     <Link
                       href={`/agents/${agent.metadata.name}`}
