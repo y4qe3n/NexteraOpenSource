@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from cortex.approvals.models import ApprovalStatus
 from cortex.approvals.service import (
     ApprovalError,
@@ -11,11 +13,13 @@ from cortex.approvals.service import (
     get_approval,
     mark_approval,
 )
+from cortex.audit.log import record_event
+from cortex.audit.models import AuditEventType
 from cortex.budget import action_cost_zar
 from cortex.models.mock import MOCK_MODEL_NAME, MockModel
 from cortex.runtime.completion import evaluate_completion
 from cortex.store import MissionRecord, Store, get_store
-from cortex.tools.base import ToolResult
+from cortex.tools.base import ToolRequest, ToolResult
 from cortex.tools.gateway import ToolGateway
 from schemas.agent import Agent
 from schemas.mission import Mission, MissionState, MissionStatus
@@ -151,6 +155,26 @@ def approve_approval(approval_id: str, store: Store | None = None) -> MissionRec
             ApprovalStatus.MISMATCHED,
             reason=MISMATCH_NOTE,
         )
+        _audit(
+            store,
+            event_type=AuditEventType.APPROVAL,
+            agent=_agent_name(record.mission),
+            mission=approval.mission_name,
+            tool=approval.tool_name,
+            decision="mismatched",
+            reason=MISMATCH_NOTE,
+            details={"approvalId": approval.id, "arguments": dict(approval.arguments)},
+        )
+        _audit(
+            store,
+            event_type=AuditEventType.DENIAL,
+            agent=_agent_name(record.mission),
+            mission=approval.mission_name,
+            tool=current.name,
+            decision="deny",
+            reason=MISMATCH_NOTE,
+            details={"arguments": dict(current.arguments)},
+        )
         failed = record.mission.model_copy(
             update={"status": MissionStatus(state=MissionState.FAILED)}
         )
@@ -178,6 +202,16 @@ def approve_approval(approval_id: str, store: Store | None = None) -> MissionRec
         return updated
 
     mark_approval(store, approval, ApprovalStatus.APPROVED)
+    _audit(
+        store,
+        event_type=AuditEventType.APPROVAL,
+        agent=_agent_name(record.mission),
+        mission=approval.mission_name,
+        tool=approval.tool_name,
+        decision="approved",
+        reason="human approved the bound action",
+        details={"approvalId": approval.id, "arguments": dict(approval.arguments)},
+    )
     agents = _load_agents(store, record.mission)
     running = record.mission.model_copy(
         update={"status": MissionStatus(state=MissionState.RUNNING)}
@@ -221,6 +255,26 @@ def reject_approval(approval_id: str, store: Store | None = None) -> MissionReco
         raise ApprovalError(f"mission {approval.mission_name} is cancelled")
 
     mark_approval(store, approval, ApprovalStatus.REJECTED, reason=REJECT_NOTE)
+    _audit(
+        store,
+        event_type=AuditEventType.APPROVAL,
+        agent=_agent_name(record.mission),
+        mission=approval.mission_name,
+        tool=approval.tool_name,
+        decision="rejected",
+        reason=REJECT_NOTE,
+        details={"approvalId": approval.id, "arguments": dict(approval.arguments)},
+    )
+    _audit(
+        store,
+        event_type=AuditEventType.DENIAL,
+        agent=_agent_name(record.mission),
+        mission=approval.mission_name,
+        tool=approval.tool_name,
+        decision="deny",
+        reason=REJECT_NOTE,
+        details={"arguments": dict(approval.arguments)},
+    )
     pending_name = (
         record.pending_requests[0].name if record.pending_requests else approval.tool_name
     )
@@ -264,7 +318,18 @@ def cancel_mission(name: str, store: Store | None = None) -> MissionRecord:
     if state not in _CANCELLABLE:
         raise MissionRunError(f"mission {name} is {state.value} and cannot be cancelled")
 
-    cancel_pending_for_mission(store, name)
+    cancelled_approvals = cancel_pending_for_mission(store, name)
+    for item in cancelled_approvals:
+        _audit(
+            store,
+            event_type=AuditEventType.APPROVAL,
+            agent=_agent_name(record.mission),
+            mission=name,
+            tool=item.tool_name,
+            decision="cancelled",
+            reason="mission cancelled",
+            details={"approvalId": item.id, "arguments": dict(item.arguments)},
+        )
     cancelled = record.mission.model_copy(
         update={"status": MissionStatus(state=MissionState.CANCELLED)}
     )
@@ -356,6 +421,16 @@ def _process_pending(
         running = record.mission.model_copy(
             update={"status": MissionStatus(state=MissionState.RUNNING)}
         )
+        _audit(
+            store,
+            event_type=AuditEventType.TOOL_REQUEST,
+            agent=agent.metadata.name,
+            mission=mission_name,
+            tool=request.name,
+            decision="requested",
+            reason="model-generated tool request is untrusted",
+            details={"arguments": dict(request.arguments)},
+        )
         outcome = gateway.handle(
             request,
             agent,
@@ -364,6 +439,7 @@ def _process_pending(
             approved_fingerprint=fingerprint,
         )
         fingerprint = None
+        _audit_gateway_outcome(store, agent, mission_name, request, outcome)
 
         if outcome.review_required:
             approval = create_pending_approval(
@@ -371,6 +447,16 @@ def _process_pending(
                 mission_name=mission_name,
                 request=request,
                 reason=outcome.reason,
+            )
+            _audit(
+                store,
+                event_type=AuditEventType.APPROVAL,
+                agent=agent.metadata.name,
+                mission=mission_name,
+                tool=request.name,
+                decision="pending",
+                reason=outcome.reason,
+                details={"approvalId": approval.id, "arguments": dict(request.arguments)},
             )
             waiting = running.model_copy(
                 update={"status": MissionStatus(state=MissionState.AWAITING_APPROVAL)}
@@ -416,6 +502,7 @@ def _process_pending(
         update={"status": MissionStatus(state=MissionState.RUNNING)}
     )
     check = evaluate_completion(finished_running, result)
+    # A mission is completed only when criteria pass. Model self-report is ignored.
     final_state = MissionState.COMPLETED if check.satisfied else MissionState.VERIFYING
     finished = finished_running.model_copy(update={"status": MissionStatus(state=final_state)})
     updated = MissionRecord(
@@ -432,6 +519,86 @@ def _process_pending(
     )
     store.put_mission(updated)
     return updated
+
+
+def _agent_name(mission: Mission) -> str:
+    if mission.spec.assigned_agents:
+        return mission.spec.assigned_agents[0]
+    return ""
+
+
+def _audit(
+    store: Store,
+    *,
+    event_type: AuditEventType,
+    agent: str,
+    mission: str,
+    tool: str,
+    decision: str,
+    reason: str,
+    details: dict[str, Any] | None = None,
+) -> None:
+    record_event(
+        store,
+        event_type=event_type,
+        agent=agent,
+        mission=mission,
+        tool=tool,
+        decision=decision,
+        reason=reason,
+        details=details,
+    )
+
+
+def _audit_gateway_outcome(
+    store: Store,
+    agent: Agent,
+    mission_name: str,
+    request: ToolRequest,
+    outcome: ToolResult,
+) -> None:
+    if outcome.review_required:
+        decision = "review"
+    elif outcome.allowed and outcome.invoked:
+        decision = "allow"
+    else:
+        decision = "deny"
+    _audit(
+        store,
+        event_type=AuditEventType.POLICY_DECISION,
+        agent=agent.metadata.name,
+        mission=mission_name,
+        tool=request.name,
+        decision=decision,
+        reason=outcome.reason,
+        details={"arguments": dict(request.arguments)},
+    )
+    if decision == "deny":
+        _audit(
+            store,
+            event_type=AuditEventType.DENIAL,
+            agent=agent.metadata.name,
+            mission=mission_name,
+            tool=request.name,
+            decision="deny",
+            reason=outcome.reason,
+            details={"arguments": dict(request.arguments), "invoked": outcome.invoked},
+        )
+    if outcome.invoked:
+        _audit(
+            store,
+            event_type=AuditEventType.EXECUTION_RESULT,
+            agent=agent.metadata.name,
+            mission=mission_name,
+            tool=request.name,
+            decision="executed" if outcome.reason == "allowed" else "failed",
+            reason=outcome.reason,
+            details={
+                "arguments": dict(request.arguments),
+                "output": outcome.output,
+                "invoked": True,
+            },
+        )
 
 
 def _cancelled(store: Store, name: str) -> bool:
@@ -454,7 +621,18 @@ def _finish_cancelled(
     if current.mission.status.state == MissionState.CANCELLED and not tool_outcomes:
         if current.limit_note == CANCEL_NOTE:
             return current
-    cancel_pending_for_mission(store, name)
+    cancelled_approvals = cancel_pending_for_mission(store, name)
+    for item in cancelled_approvals:
+        _audit(
+            store,
+            event_type=AuditEventType.APPROVAL,
+            agent=_agent_name(current.mission),
+            mission=name,
+            tool=item.tool_name,
+            decision="cancelled",
+            reason="mission cancelled",
+            details={"approvalId": item.id, "arguments": dict(item.arguments)},
+        )
     cancelled = current.mission.model_copy(
         update={"status": MissionStatus(state=MissionState.CANCELLED)}
     )

@@ -24,6 +24,8 @@ from schemas.common import (
 )
 from schemas.mission import Mission
 
+POLICY_VERSION = "cortex.policy/v1"
+
 
 class PolicyEffect(str, Enum):
     ALLOW = "allow"

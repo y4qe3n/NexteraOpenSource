@@ -125,7 +125,12 @@ def test_help_lists_required_commands() -> None:
     assert "run" in mission.output
     assert "status" in mission.output
     assert "cancel" in mission.output
+    assert "report" in mission.output
     assert approval.exit_code == 0
     assert "list" in approval.output
     assert "approve" in approval.output
     assert "reject" in approval.output
+    audit = runner.invoke(app, ["audit", "--help"])
+    assert "audit" in root.output
+    assert audit.exit_code == 0
+    assert "export" in audit.output

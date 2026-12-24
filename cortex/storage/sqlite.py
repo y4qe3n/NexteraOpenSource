@@ -8,8 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from cortex.approvals.models import Approval, ApprovalStatus
+from cortex.audit.models import AuditEvent, AuditEventType
 from cortex.models.base import ModelResult
-from cortex.runtime.completion import CompletionCheck
+from cortex.runtime.completion import CompletionCheck, CriterionResult
 from cortex.store import MissionRecord
 from cortex.tools.base import ToolRequest, ToolResult
 from schemas.agent import parse_agent
@@ -48,6 +49,19 @@ CREATE TABLE IF NOT EXISTS approvals (
     status TEXT NOT NULL,
     reason TEXT
 );
+
+CREATE TABLE IF NOT EXISTS audit_events (
+    id TEXT PRIMARY KEY,
+    timestamp TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    agent TEXT NOT NULL,
+    mission TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    policy_version TEXT NOT NULL,
+    details TEXT
+);
 """
 
 _MISSION_COLUMNS = (
@@ -61,7 +75,7 @@ _MISSION_COLUMNS = (
 
 
 class SQLiteStore:
-    """Persist agents, missions, approvals, and run status in a local SQLite file."""
+    """Persist agents, missions, approvals, audit events, and run status."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -214,6 +228,50 @@ class SQLiteStore:
                 (mission_name,),
             ).fetchall()
         return [_row_to_approval(row) for row in rows]
+
+    def append_audit_event(self, event: AuditEvent) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO audit_events (
+                id, timestamp, event_type, agent, mission, tool, decision,
+                reason, policy_version, details
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event.id,
+                event.timestamp,
+                event.event_type.value,
+                event.agent,
+                event.mission,
+                event.tool,
+                event.decision,
+                event.reason,
+                event.policy_version,
+                json.dumps(event.details, sort_keys=True, default=str),
+            ),
+        )
+        self._conn.commit()
+
+    def list_audit_events(self, mission_name: str | None = None) -> list[AuditEvent]:
+        if mission_name is None:
+            rows = self._conn.execute(
+                """
+                SELECT id, timestamp, event_type, agent, mission, tool, decision,
+                       reason, policy_version, details
+                FROM audit_events ORDER BY timestamp, id
+                """
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT id, timestamp, event_type, agent, mission, tool, decision,
+                       reason, policy_version, details
+                FROM audit_events WHERE mission = ? ORDER BY timestamp, id
+                """,
+                (mission_name,),
+            ).fetchall()
+        return [_row_to_audit_event(row) for row in rows]
 
     def recover_interrupted_runs(self) -> list[str]:
         """Move missions left in ``running`` to ``failed``. Never mark completed.
@@ -411,12 +469,52 @@ def _tool_result_from_dict(data: dict[str, Any]) -> ToolResult:
 
 
 def _completion_to_dict(check: CompletionCheck) -> dict[str, Any]:
-    return {"satisfied": check.satisfied, "unmet": list(check.unmet)}
+    return {
+        "satisfied": check.satisfied,
+        "unmet": list(check.unmet),
+        "criteria": [
+            {"criterion": item.criterion, "passed": item.passed} for item in check.criteria
+        ],
+    }
 
 
 def _completion_from_dict(data: dict[str, Any]) -> CompletionCheck:
     unmet = data.get("unmet") or []
+    raw_criteria = data.get("criteria") or []
+    criteria: list[CriterionResult] = []
+    if isinstance(raw_criteria, list):
+        for item in raw_criteria:
+            if not isinstance(item, dict):
+                continue
+            criteria.append(
+                CriterionResult(
+                    criterion=str(item.get("criterion") or ""),
+                    passed=bool(item.get("passed")),
+                )
+            )
     return CompletionCheck(
         satisfied=bool(data.get("satisfied")),
         unmet=tuple(str(item) for item in unmet),
+        criteria=tuple(criteria),
+    )
+
+
+def _row_to_audit_event(row: sqlite3.Row) -> AuditEvent:
+    details: dict[str, Any] = {}
+    raw = row["details"]
+    if raw:
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            details = parsed
+    return AuditEvent(
+        id=str(row["id"]),
+        timestamp=str(row["timestamp"]),
+        event_type=AuditEventType(str(row["event_type"])),
+        agent=str(row["agent"]),
+        mission=str(row["mission"]),
+        tool=str(row["tool"]),
+        decision=str(row["decision"]),
+        reason=str(row["reason"]),
+        policy_version=str(row["policy_version"]),
+        details=details,
     )

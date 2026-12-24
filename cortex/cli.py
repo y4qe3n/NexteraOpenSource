@@ -8,8 +8,10 @@ import typer
 from pydantic import ValidationError
 
 from cortex.approvals.service import ApprovalError, list_approvals
+from cortex.audit.export import export_audit
 from cortex.doctor import doctor_ok, run_doctor
 from cortex.documents import DocumentError, load_mapping
+from cortex.runtime.report import build_completion_report
 from cortex.runtime.runner import (
     MissionRunError,
     approve_approval,
@@ -24,15 +26,17 @@ from cortex.store import MissionRecord, get_store
 
 app = typer.Typer(
     name="cortex",
-    help="Nextera Cortex — local mission runtime (Day 5: approval, cancel, and limits).",
+    help="Nextera Cortex — local mission runtime (Day 6: completion report and audit export).",
     no_args_is_help=True,
 )
 agent_app = typer.Typer(help="Create and inspect agents.", no_args_is_help=True)
 mission_app = typer.Typer(help="Create, run, cancel, and inspect missions.", no_args_is_help=True)
 approval_app = typer.Typer(help="List, approve, and reject pending actions.", no_args_is_help=True)
+audit_app = typer.Typer(help="Export the redacted audit history.", no_args_is_help=True)
 app.add_typer(agent_app, name="agent")
 app.add_typer(mission_app, name="mission")
 app.add_typer(approval_app, name="approval")
+app.add_typer(audit_app, name="audit")
 
 
 def _fail(message: str) -> None:
@@ -111,6 +115,21 @@ def mission_cancel(name: str = typer.Argument(..., help="Mission name.")) -> Non
     _print_status(record)
 
 
+@mission_app.command("report")
+def mission_report(name: str = typer.Argument(..., help="Mission name.")) -> None:
+    """Print the structured completion report for a finished mission."""
+    try:
+        record = mission_status(name)
+    except MissionRunError as exc:
+        _fail(str(exc))
+    report = build_completion_report(record)
+    if report is None:
+        _fail(
+            f"mission {name} is {record.mission.status.state.value} and has no completion report"
+        )
+    _print_report(report)
+
+
 @approval_app.command("list")
 def approval_list() -> None:
     """List approval records."""
@@ -144,6 +163,19 @@ def approval_reject(approval_id: str = typer.Argument(..., help="Approval id."))
     _print_status(record)
 
 
+@audit_app.command("export")
+def audit_export(
+    mission: str | None = typer.Option(None, "--mission", help="Limit export to one mission."),
+    output: Path | None = typer.Option(None, "--output", help="Write redacted JSON to this path."),
+) -> None:
+    """Write a redacted audit history. Secrets and raw credentials are omitted."""
+    payload = export_audit(get_store(), mission_name=mission, output=output)
+    if output is None:
+        typer.echo(payload)
+    else:
+        typer.echo(f"wrote redacted audit export to {output}")
+
+
 @app.command("doctor")
 def doctor() -> None:
     """Check that the local runtime can persist and run a mock mission."""
@@ -169,6 +201,9 @@ def _print_status(record: MissionRecord) -> None:
         typer.echo("model: not run")
         if record.tool_outcomes:
             _print_tools(record)
+        report = build_completion_report(record)
+        if report is not None:
+            _print_report(report)
         return
     result = record.last_result
     typer.echo(f"model: {result.model}")
@@ -185,6 +220,24 @@ def _print_status(record: MissionRecord) -> None:
                 typer.echo(f"  - {item}")
     if record.tool_outcomes:
         _print_tools(record)
+    report = build_completion_report(record)
+    if report is not None:
+        _print_report(report)
+
+
+def _print_report(report) -> None:
+    typer.echo("report:")
+    typer.echo(f"  objective: {report.objective}")
+    typer.echo(f"  status: {report.status}")
+    typer.echo(f"  completed: {str(report.completed).lower()}")
+    typer.echo("  criteria:")
+    for item in report.criteria:
+        mark = "pass" if item.passed else "fail"
+        typer.echo(f"    - {mark}: {item.criterion}")
+    if report.artifacts:
+        typer.echo("  artifacts: " + ", ".join(report.artifacts))
+    else:
+        typer.echo("  artifacts: none")
 
 
 def _print_tools(record: MissionRecord) -> None:
