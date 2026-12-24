@@ -5,6 +5,7 @@ from __future__ import annotations
 from cortex.models.mock import MOCK_MODEL_NAME, MockModel
 from cortex.runtime.completion import evaluate_completion
 from cortex.store import MissionRecord, Store, get_store
+from cortex.tools.gateway import ToolGateway
 from schemas.mission import MissionState, MissionStatus
 
 
@@ -71,12 +72,21 @@ def run_mission(name: str, store: Store | None = None) -> MissionRecord:
     store.put_mission(MissionRecord(mission=running))
 
     result = MockModel().complete(running, agents[0])
+    gateway = ToolGateway()
+    tool_outcomes = tuple(
+        gateway.handle(request, agents[0], running) for request in result.tool_requests
+    )
     check = evaluate_completion(running, result)
 
     # claimed_finished is ignored as authority. Completion requires the check.
     final_state = MissionState.COMPLETED if check.satisfied else MissionState.VERIFYING
     finished = running.model_copy(update={"status": MissionStatus(state=final_state)})
-    updated = MissionRecord(mission=finished, last_result=result, completion=check)
+    updated = MissionRecord(
+        mission=finished,
+        last_result=result,
+        completion=check,
+        tool_outcomes=tool_outcomes,
+    )
     store.put_mission(updated)
     return updated
 

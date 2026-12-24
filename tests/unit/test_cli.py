@@ -33,6 +33,7 @@ def test_doctor_succeeds() -> None:
     assert "python: ok" in result.output
     assert "mock-model: ok" in result.output
     assert "sqlite: ok" in result.output
+    assert "tools: ok" in result.output
     assert "paid-apis: ok" in result.output
 
 

@@ -20,7 +20,7 @@ from cortex.store import MissionRecord
 
 app = typer.Typer(
     name="cortex",
-    help="Nextera Cortex — local mission runtime (Day 3: SQLite persistence).",
+    help="Nextera Cortex — local mission runtime (Day 4: tool registry and deny policy).",
     no_args_is_help=True,
 )
 agent_app = typer.Typer(help="Create and inspect agents.", no_args_is_help=True)
@@ -128,6 +128,16 @@ def _print_status(record: MissionRecord) -> None:
             typer.echo("completion: unmet")
             for item in record.completion.unmet:
                 typer.echo(f"  - {item}")
+    if record.tool_outcomes:
+        typer.echo("tools:")
+        for outcome in record.tool_outcomes:
+            if outcome.allowed and outcome.invoked and outcome.reason == "allowed":
+                status = "allowed"
+            elif outcome.invoked:
+                status = "failed"
+            else:
+                status = "denied"
+            typer.echo(f"  {outcome.name or '<empty>'}: {status} ({outcome.reason})")
 
 
 if __name__ == "__main__":

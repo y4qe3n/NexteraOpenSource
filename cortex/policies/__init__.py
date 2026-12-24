@@ -1,5 +1,12 @@
 """Deny-by-default policy checks.
 
-Reserved for Day 4+: block prohibited tools and enforce permission policy.
-Agents cannot modify their own policies. Not implemented on Day 1.
+Day 4: a tool runs only when the agent permissions and the mission policy
+both allow that exact tool. Agents cannot modify their own policies.
 """
+
+from cortex.policies.engine import PolicyDecision, PolicyEngine
+
+__all__ = [
+    "PolicyDecision",
+    "PolicyEngine",
+]

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nextera-cortex"
 version = "0.1.0"
-description = "Nextera Cortex — local-first agent mission runtime (v0.1 Day 3 SQLite)"
+description = "Nextera Cortex — local-first agent mission runtime (v0.1 Day 4 tool policy)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

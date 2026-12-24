@@ -17,7 +17,7 @@ Day 1 defines two resources. Both reject unknown fields.
 | `spec.limits.maxSteps` | Positive integer |
 | `spec.limits.maxRuntimeSeconds` | Positive integer |
 | `spec.limits.budgetZAR` | Must be `0` (R0 additional spending) |
-| `spec.permissions` | Defaults to denied on every capability |
+| `spec.permissions` | Defaults to denied on every capability; `allowedTools` defaults to empty |
 | `spec.memory.enabled` / `scope` | Scope required when enabled |
 
 Example: agent `ares`, role Business development specialist, department sales,
@@ -41,7 +41,7 @@ A mission is the unit of work.
 | `spec.dependencies` | Other mission names |
 | `spec.deadline` | Optional timestamp |
 | `spec.budget.amountZAR` | Must be `0` |
-| `spec.permissionPolicy` | Same deny-by-default grants as Agent permissions |
+| `spec.permissionPolicy` | Same deny-by-default grants as Agent permissions, including `allowedTools` |
 | `spec.requiredApprovals` | Actions that need a human decision |
 | `spec.completionCriteria` | Required acceptance criteria |
 | `status.state` | See states below; default `draft` |
@@ -59,3 +59,8 @@ workspace brief and human acceptance.
 Day 3 persists mission `status.state` in SQLite. If a process stops while a
 mission is `running`, the next open recovers it to `failed` and records why.
 Recovery does not mark the mission completed.
+
+Day 4 adds `allowedTools` on agent permissions and mission permission policy.
+A tool runs only when both lists name that exact tool and both sides grant
+the capability the tool needs. Optional mission `inputs.toolRequests` are
+untrusted mock-model requests. Denials are persisted with the mission.

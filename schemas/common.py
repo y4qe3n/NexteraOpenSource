@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 API_VERSION: Literal["cortex.nextera/v1alpha1"] = "cortex.nextera/v1alpha1"
 
@@ -70,12 +70,31 @@ class ResourceLimits(StrictModel):
 
 
 class Permissions(StrictModel):
-    """Capability grants. Every field defaults to denied."""
+    """Capability grants. Every field defaults to denied.
+
+    ``allowedTools`` is an exact-name allow list. An omitted or empty list
+    permits no tools.
+    """
 
     filesystem: FilesystemPermission = FilesystemPermission.DENIED
     network: NetworkPermission = NetworkPermission.DENIED
     messaging: MessagingPermission = MessagingPermission.DENIED
     purchases: PurchasesPermission = PurchasesPermission.DENIED
+    allowed_tools: list[str] = Field(default_factory=list, alias="allowedTools")
+
+    @field_validator("allowed_tools")
+    @classmethod
+    def allowed_tools_are_nonempty_names(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            name = item.strip()
+            if not name:
+                raise ValueError("allowedTools entries must be non-empty")
+            if name not in seen:
+                cleaned.append(name)
+                seen.add(name)
+        return cleaned
 
 
 class MemorySpec(StrictModel):

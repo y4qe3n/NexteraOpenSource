@@ -7,6 +7,7 @@ import sys
 from dataclasses import dataclass
 
 from cortex.models.mock import MockModel
+from cortex.tools.registry import FORBIDDEN_TOOL_NAMES, default_registry
 from schemas.agent import ARES_AGENT, parse_agent
 from schemas.mission import SAMPLE_MISSION, parse_mission
 
@@ -85,6 +86,21 @@ def run_doctor() -> list[Check]:
         )
     except Exception as exc:  # pragma: no cover
         checks.append(Check("sqlite", False, str(exc)))
+
+    try:
+        names = default_registry().names()
+        tools_ok = names == ("echo", "write_workspace_file") and not (
+            set(names) & FORBIDDEN_TOOL_NAMES
+        )
+        checks.append(
+            Check(
+                "tools",
+                tools_ok,
+                "echo, write_workspace_file; no shell or network",
+            )
+        )
+    except Exception as exc:
+        checks.append(Check("tools", False, str(exc)))
 
     checks.append(Check("paid-apis", True, "none; R0 additional spending"))
     return checks

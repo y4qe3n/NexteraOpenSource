@@ -35,6 +35,7 @@ def test_valid_ares_agent_is_accepted() -> None:
     assert agent.spec.permissions.network == NetworkPermission.APPROVED_DESTINATIONS
     assert agent.spec.permissions.messaging == MessagingPermission.DENIED
     assert agent.spec.permissions.purchases == PurchasesPermission.DENIED
+    assert agent.spec.permissions.allowed_tools == []
     assert agent.spec.memory.enabled is True
     assert agent.spec.memory.scope.value == "sales"
 
@@ -49,6 +50,7 @@ def test_omitted_permissions_deny_by_default() -> None:
     assert agent.spec.permissions.network == NetworkPermission.DENIED
     assert agent.spec.permissions.messaging == MessagingPermission.DENIED
     assert agent.spec.permissions.purchases == PurchasesPermission.DENIED
+    assert agent.spec.permissions.allowed_tools == []
 
 
 def test_invalid_agent_missing_name_is_rejected() -> None:

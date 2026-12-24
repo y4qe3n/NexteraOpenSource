@@ -13,6 +13,7 @@ default every field to `denied` when omitted:
 - network
 - messaging
 - purchases
+- allowedTools (empty list: no tool may run)
 
 A grant must be explicit (`workspace-only`, `approved-destinations`, and so
 on). Unknown permission values are rejected. Extra fields on Agent and Mission
@@ -25,8 +26,10 @@ Purchases stay `denied`. v0.1 allows **R0 additional spending** only:
 
 Any tool request that originates from a model is untrusted input. It is not
 authority to read files, open the network, send messages, spend money, or
-change policy. Day 4 adds a tool registry and a policy check that blocks a
-prohibited tool. Until then, this repository does not execute tools.
+change policy. Day 4 adds a tool registry and a policy check: the gateway
+evaluates agent permissions and mission policy before invocation. A
+prohibited or unlisted tool is denied and is not run. The default registry
+has no shell, network, or messaging tool.
 
 ## Agents cannot modify their own policies
 
@@ -59,7 +62,8 @@ and mission budgets are schema-capped at `0`.
 
 Day 2 ships a mock model that runs one mission with no API cost. The mock
 adapter is local and deterministic. Day 3 stores agents, missions, and run
-status in a local SQLite file. Do not add provider SDKs, API keys, or
+status in a local SQLite file. Day 4 checks tool requests against policy
+before any local tool runs. Do not add provider SDKs, API keys, or
 network calls to paid services in this week's work. A model claiming it
 finished is not completion. A restart mid-run must not mark a mission
 completed.

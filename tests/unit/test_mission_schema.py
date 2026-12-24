@@ -21,6 +21,7 @@ def test_valid_mission_is_accepted() -> None:
     assert mission.spec.budget.amount_zar == 0
     assert mission.spec.permission_policy.filesystem == FilesystemPermission.WORKSPACE_ONLY
     assert mission.spec.permission_policy.purchases == PurchasesPermission.DENIED
+    assert mission.spec.permission_policy.allowed_tools == []
     assert mission.spec.completion_criteria
     assert mission.status.state == MissionState.DRAFT
 
@@ -57,6 +58,7 @@ def test_omitted_permission_policy_denies_by_default() -> None:
     assert mission.spec.permission_policy.network.value == "denied"
     assert mission.spec.permission_policy.messaging.value == "denied"
     assert mission.spec.permission_policy.purchases.value == "denied"
+    assert mission.spec.permission_policy.allowed_tools == []
 
 
 def test_invalid_mission_missing_objective_is_rejected() -> None:
