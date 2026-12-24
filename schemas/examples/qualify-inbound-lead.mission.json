@@ -1,0 +1,35 @@
+{
+  "apiVersion": "cortex.nextera/v1alpha1",
+  "kind": "Mission",
+  "metadata": { "name": "qualify-inbound-lead" },
+  "spec": {
+    "objective": "Research and qualify one inbound lead for sales follow-up.",
+    "assignedAgents": ["ares"],
+    "inputs": {
+      "leadName": "Example Corp",
+      "source": "inbound-form"
+    },
+    "expectedDeliverables": ["lead-qualification-brief"],
+    "dependencies": [],
+    "deadline": "2026-12-31T17:00:00Z",
+    "budget": { "amountZAR": 0 },
+    "permissionPolicy": {
+      "filesystem": "workspace-only",
+      "network": "approved-destinations",
+      "messaging": "denied",
+      "purchases": "denied"
+    },
+    "requiredApprovals": [
+      {
+        "action": "write-qualification-brief",
+        "reason": "Supervised autonomy requires human acceptance of the deliverable."
+      }
+    ],
+    "completionCriteria": [
+      "A qualification brief exists in the workspace.",
+      "The brief states fit, risks, and a recommended next step.",
+      "A human accepts the brief against the completion criteria."
+    ]
+  },
+  "status": { "state": "draft" }
+}
