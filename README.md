@@ -4,9 +4,10 @@ Local-first agent mission runtime. v0.1 runs structured missions with a mock
 model, deny-by-default tools, human approval, cancel, step limits, an R0
 budget, a completion report, and a redacted audit export.
 
-The web dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are out of this week's plan. This week spends
-R0: no paid APIs and no provider keys.
+Cortex Studio is the local operator console for this runtime. Real model
+providers, multi-agent teams, workflows, memory runtime, vault, and
+integrations are still out of scope. This build spends R0: no paid APIs and
+no provider keys.
 
 ## Install
 
@@ -36,6 +37,12 @@ cortex doctor
 `cortex doctor` should print `ok` for Python, Pydantic, Typer, schemas, the
 mock model, SQLite, tools, and paid APIs. The mock adapter is local. Do not
 set provider API keys.
+
+Studio also needs Node.js 20 or newer. From `studio/`:
+
+```bash
+npm install
+```
 
 Windows PowerShell uses `.venv\Scripts\Activate.ps1` instead of `source`.
 
@@ -148,6 +155,28 @@ mission completed. A mission waiting in `awaiting_approval` stays waiting.
 The v0.1 checklist, with the command used for each item, is in
 [docs/v0.1-checklist.md](docs/v0.1-checklist.md).
 
+## Studio
+
+The CLI and Studio share `.cortex/cortex.db`. Start the API, then the web app:
+
+```bash
+cortex-api
+```
+
+In a second terminal, from `studio/`:
+
+```bash
+npm run dev
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The Next.js app proxies
+`/api` to `http://127.0.0.1:8000`. Overview, agents, missions, approvals, and
+audit read and write the real store. Load sample missions from Overview, or
+create shipped examples from the Agents and Missions pages.
+
+Teams, workflows, skills, knowledge, models, and integrations are navigation
+only. Those pages state that the runtime does not provide them.
+
 ## Layout
 
 ```
@@ -164,11 +193,13 @@ cortex/           modular monolith packages
   audit/          audit trail and redacted export
   storage/        SQLite persistence (local file, no server)
   cli.py          Typer entry point (`cortex`)
+  api/            FastAPI operator API (`cortex-api`)
 schemas/          Pydantic Agent and Mission resources
 schemas/examples/ install and checklist configuration files
 tests/unit/       schema, CLI, mock-run, persistence, tool, approval, report,
                   audit, and security tests
 docs/             schema notes and the v0.1 checklist
+studio/           Next.js Cortex Studio console
 ```
 
 ## Schemas
@@ -219,6 +250,9 @@ Each mock model call and each tool request counts as one step. When
 python3 -m pip install -e ".[dev]"
 python3 -m pytest
 ```
+
+API tests cover overview, agent create, mission run and report, cancel,
+approve, reject, and redacted audit.
 
 ## Security
 
