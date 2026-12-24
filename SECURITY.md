@@ -74,10 +74,11 @@ status in a local SQLite file. Day 4 checks tool requests against policy
 before any local tool runs. Day 5 adds parameter-bound approval, cancel,
 step limits, and R0 deny. Day 6 records audit events and exports a
 redacted history. Secrets and raw credentials must not appear in that
-export. Model private reasoning is not stored. Do not add provider SDKs,
-API keys, or network calls to paid services in this week's work. A model
-claiming it finished is not completion. A restart mid-run must not mark a
-mission completed.
+export. Model private reasoning is not stored. Day 7 documents local
+install. The mock adapter stays local. Do not add provider SDKs, API keys,
+or network calls to paid services in this week's work. A model claiming it
+finished is not completion. A restart mid-run must not mark a mission
+completed.
 
 ## Out of scope for this week
 

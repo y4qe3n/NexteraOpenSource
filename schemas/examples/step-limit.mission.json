@@ -1,0 +1,34 @@
+{
+  "apiVersion": "cortex.nextera/v1alpha1",
+  "kind": "Mission",
+  "metadata": { "name": "step-limit" },
+  "spec": {
+    "objective": "Produce a mock qualification note.",
+    "assignedAgents": ["ares"],
+    "inputs": {
+      "leadName": "Example Corp",
+      "toolRequests": [
+        {
+          "name": "write_workspace_file",
+          "arguments": { "path": "notes/brief.txt", "content": "too-late" }
+        }
+      ]
+    },
+    "expectedDeliverables": ["qualification-note"],
+    "dependencies": [],
+    "budget": { "amountZAR": 0 },
+    "permissionPolicy": {
+      "filesystem": "workspace-only",
+      "network": "denied",
+      "messaging": "denied",
+      "purchases": "denied",
+      "allowedTools": ["write_workspace_file"]
+    },
+    "requiredApprovals": [],
+    "completionCriteria": [
+      "qualification-note is present in the mock result",
+      "qualification-note contains qualified"
+    ]
+  },
+  "status": { "state": "draft" }
+}

@@ -1,0 +1,32 @@
+{
+  "apiVersion": "cortex.nextera/v1alpha1",
+  "kind": "Agent",
+  "metadata": { "name": "ares" },
+  "spec": {
+    "role": "Business development specialist",
+    "department": "sales",
+    "model": "mock",
+    "autonomy": "supervised",
+    "skills": [
+      "business-research",
+      "lead-qualification",
+      "mission-reporting"
+    ],
+    "limits": {
+      "maxSteps": 30,
+      "maxRuntimeSeconds": 900,
+      "budgetZAR": 0
+    },
+    "permissions": {
+      "filesystem": "denied",
+      "network": "denied",
+      "messaging": "denied",
+      "purchases": "denied",
+      "allowedTools": ["echo"]
+    },
+    "memory": {
+      "enabled": true,
+      "scope": "sales"
+    }
+  }
+}
