@@ -1,0 +1,67 @@
+# Security notes — Cortex v0.1 Day 1
+
+These rules apply to the foundation in this repository. Runtime enforcement
+lands on later days of the one-week plan; the schema and defaults already
+encode the same posture.
+
+## Deny by default
+
+Capabilities start denied. Agent `permissions` and mission `permissionPolicy`
+default every field to `denied` when omitted:
+
+- filesystem
+- network
+- messaging
+- purchases
+
+A grant must be explicit (`workspace-only`, `approved-destinations`, and so
+on). Unknown permission values are rejected. Extra fields on Agent and Mission
+documents are rejected so a typo cannot silently widen a policy.
+
+Purchases stay `denied`. v0.1 allows **R0 additional spending** only:
+`budgetZAR` / `amountZAR` must be `0`.
+
+## Model-generated tool requests are untrusted
+
+Any tool request that originates from a model is untrusted input. It is not
+authority to read files, open the network, send messages, spend money, or
+change policy. Day 4 adds a tool registry and a policy check that blocks a
+prohibited tool. Until then, this repository does not execute tools.
+
+## Agents cannot modify their own policies
+
+An agent may not edit its Agent spec, mission permission policy, limits,
+approvals, or security notes. Policy changes are an operator action. Schema
+validation does not provide a self-update path.
+
+## No unrestricted shell by default
+
+There is no default shell tool, no `filesystem: unrestricted`, and no host
+network grant. Filesystem access, when granted, is `workspace-only`. Network
+access, when granted, is `approved-destinations`.
+
+## Approvals bound to the exact action and parameters
+
+Supervised work requires human approval. An approval is bound to the exact
+action and its parameters, not to a vague mission-level yes. Day 1 records
+`requiredApprovals[].action`. Day 5 binds approval to the exact action and
+parameters, and adds cancel, step limits, and the R0 budget.
+
+An agent claiming it finished is not completion. Completion requires the
+mission `completionCriteria`.
+
+## R0 additional spending
+
+This week spends **R0**. No paid APIs. No real model-provider calls. Agent
+and mission budgets are schema-capped at `0`.
+
+## No real provider calls this week
+
+`cortex.models` is a reserved package. Day 2 introduces a mock model that
+runs one mission with no API cost. Do not add provider SDKs, API keys, or
+network calls to paid services in this week's work.
+
+## Out of scope for this week
+
+Dashboard, real model providers, multi-agent teams, workflows, memory
+runtime, vault, and integrations are outside the one-week v0.1 plan.

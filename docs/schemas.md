@@ -1,0 +1,53 @@
+# Cortex schemas (v1alpha1)
+
+Day 1 defines two resources. Both reject unknown fields.
+
+## Agent
+
+`kind: Agent`
+
+| Field | Notes |
+| --- | --- |
+| `metadata.name` | DNS-label style, required |
+| `spec.role` | Required |
+| `spec.department` | Required |
+| `spec.model` | Required identifier; this week uses local/mock names |
+| `spec.autonomy` | `supervised`, `autonomous`, or `restricted` |
+| `spec.skills` | List of skill names |
+| `spec.limits.maxSteps` | Positive integer |
+| `spec.limits.maxRuntimeSeconds` | Positive integer |
+| `spec.limits.budgetZAR` | Must be `0` (R0 additional spending) |
+| `spec.permissions` | Defaults to denied on every capability |
+| `spec.memory.enabled` / `scope` | Scope required when enabled |
+
+Example: agent `ares`, role Business development specialist, department sales,
+autonomy supervised, skills business-research / lead-qualification /
+mission-reporting, maxSteps 30, maxRuntimeSeconds 900, budgetZAR 0,
+filesystem workspace-only, network approved-destinations, messaging denied,
+purchases denied, memory scoped to sales.
+
+## Mission
+
+`kind: Mission`
+
+A mission is the unit of work.
+
+| Field | Notes |
+| --- | --- |
+| `spec.objective` | Required |
+| `spec.assignedAgents` | At least one agent name |
+| `spec.inputs` | Object, default empty |
+| `spec.expectedDeliverables` | At least one |
+| `spec.dependencies` | Other mission names |
+| `spec.deadline` | Optional timestamp |
+| `spec.budget.amountZAR` | Must be `0` |
+| `spec.permissionPolicy` | Same deny-by-default grants as Agent permissions |
+| `spec.requiredApprovals` | Actions that need a human decision |
+| `spec.completionCriteria` | Required acceptance criteria |
+| `status.state` | See states below; default `draft` |
+
+States: `draft`, `queued`, `running`, `awaiting_approval`, `verifying`,
+`completed`, `failed`, `cancelled`.
+
+Completion is acceptance against `completionCriteria`. Agent self-report is
+not a completion criterion.
