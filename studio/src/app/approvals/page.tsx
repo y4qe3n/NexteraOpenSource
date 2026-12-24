@@ -58,7 +58,7 @@ export default function ApprovalsPage() {
       ) : (
         <div className="space-y-4">
           {approvals.map((item) => (
-            <article key={item.id} className="border border-line bg-bench p-5">
+            <article key={item.id} className="glass p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-mono text-sm">{item.id}</p>
@@ -72,7 +72,7 @@ export default function ApprovalsPage() {
                 <StatusBadge value={item.status} />
               </div>
               <p className="mt-4 text-sm text-muted">Bound parameters</p>
-              <pre className="mt-2 overflow-x-auto border border-line bg-midnight p-3 font-mono text-xs text-platinum">
+              <pre className="glass-inset mt-2 overflow-x-auto p-3 font-mono text-xs text-platinum">
                 {JSON.stringify(item.arguments, null, 2)}
               </pre>
               {item.reason ? <p className="mt-2 text-sm text-muted">{item.reason}</p> : null}

@@ -32,8 +32,10 @@ export function StatusBadge({ value }: { value: string }) {
   const tone = TONE[value] ?? "text-platinum";
   const pip = PIP[value] ?? "bg-platinum";
   return (
-    <span className={`inline-flex items-center gap-2 text-sm ${tone}`}>
-      <span className={`h-1.5 w-1.5 shrink-0 ${pip}`} aria-hidden="true" />
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/55 px-2.5 py-1 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ${tone}`}
+    >
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pip}`} aria-hidden="true" />
       {value.replaceAll("_", " ")}
     </span>
   );

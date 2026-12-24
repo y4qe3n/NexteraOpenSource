@@ -60,7 +60,7 @@ export default function OverviewPage() {
         <p className="text-sm text-muted">Loading runtime…</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 border border-line bg-bench xl:grid-cols-4">
+          <dl className="glass grid grid-cols-2 overflow-hidden xl:grid-cols-4">
             <Metric label="Active missions" value={String(data.activeMissionCount)} />
             <Metric label="Available agents" value={String(data.agentCount)} />
             <Metric label="Pending approvals" value={String(data.pendingApprovalCount)} />
@@ -105,12 +105,12 @@ export default function OverviewPage() {
                   detail="A mission pauses here when policy requires a human decision bound to the exact tool and parameters."
                 />
               ) : (
-                <div className="border border-line">
+                <div className="glass overflow-hidden">
                   {data.pendingApprovals.map((item) => (
                     <Link
                       key={item.id}
                       href="/approvals"
-                      className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0 hover:bg-midnight"
+                      className="flex items-center justify-between gap-3 border-b border-white/50 px-4 py-3 last:border-b-0 hover:bg-white/40"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-mono text-sm">{item.id}</p>
@@ -141,7 +141,7 @@ function Metric({
   hint?: string;
 }) {
   return (
-    <div className="border-b border-line px-4 py-4 odd:border-r xl:border-b-0 xl:border-r xl:px-5 xl:py-5 xl:last:border-r-0">
+    <div className="border-b border-white/50 px-4 py-4 odd:border-r xl:border-b-0 xl:border-r xl:px-5 xl:py-5 xl:last:border-r-0">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="tabular mt-2 text-2xl font-medium tracking-[-0.03em] xl:text-3xl">{value}</dd>
       {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
@@ -155,9 +155,9 @@ function MissionTable({
   rows: Overview["activeMissions"];
 }) {
   return (
-    <div className="overflow-x-auto border border-line">
+    <div className="glass overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="bg-midnight text-muted">
+        <thead className="bg-white/35 text-muted">
           <tr>
             <th className="px-4 py-3 font-medium">Mission</th>
             <th className="px-4 py-3 font-medium">State</th>
@@ -167,7 +167,7 @@ function MissionTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name} className="border-t border-line hover:bg-midnight">
+            <tr key={row.name} className="border-t border-white/50 hover:bg-white/35">
               <td className="whitespace-nowrap px-4 py-3">
                 <Link href={`/missions/${row.name}`} className="text-electric hover:underline">
                   {row.name}

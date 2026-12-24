@@ -10,7 +10,7 @@ export function PageHeader({
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[1.75rem] font-medium tracking-[-0.03em] text-platinum">
+        <h1 className="text-[1.85rem] font-medium tracking-[-0.04em] text-platinum">
           {title}
         </h1>
         {detail ? (

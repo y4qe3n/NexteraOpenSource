@@ -99,7 +99,7 @@ export default function MissionDetailPage() {
         }
       />
       <ErrorBanner message={error} />
-      <div className="flex flex-wrap items-center gap-4 border border-line bg-bench px-4 py-3">
+      <div className="glass flex flex-wrap items-center gap-4 px-4 py-3">
         <StatusBadge value={mission.state} />
         <span className="tabular font-mono text-xs text-muted">steps {mission.stepsUsed}</span>
         <span className="tabular font-mono text-xs text-muted">spend R{mission.spentZAR}</span>
@@ -113,7 +113,7 @@ export default function MissionDetailPage() {
       {mission.limitNote ? <p className="text-sm text-warn">{mission.limitNote}</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border border-line bg-bench p-5">
+        <section className="glass p-5">
           <h2 className="text-base font-medium">Model result</h2>
           {mission.lastResult ? (
             <div className="mt-3 space-y-2 text-sm">
@@ -131,7 +131,7 @@ export default function MissionDetailPage() {
           )}
         </section>
 
-        <section className="border border-line bg-bench p-5">
+        <section className="glass p-5">
           <h2 className="text-base font-medium">Completion report</h2>
           {mission.report ? (
             <div className="mt-3 space-y-3 text-sm">
@@ -166,9 +166,9 @@ export default function MissionDetailPage() {
         {mission.toolOutcomes.length === 0 ? (
           <EmptyState title="No tool outcomes" detail="Denied, reviewed, and executed tools appear here after a run." />
         ) : (
-          <ul className="border border-line">
+          <ul className="glass overflow-hidden">
             {mission.toolOutcomes.map((item, index) => (
-              <li key={`${item.name}-${index}`} className="border-b border-line px-4 py-3 text-sm last:border-b-0">
+              <li key={`${item.name}-${index}`} className="border-b border-white/50 px-4 py-3 text-sm last:border-b-0">
                 <span className="font-mono">{item.name || "<empty>"}</span>
                 <span className="ml-3 text-muted">{item.reason}</span>
                 <span className="ml-3 font-mono text-xs">

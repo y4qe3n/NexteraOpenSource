@@ -37,10 +37,10 @@ function NavLink({
       href={href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center border-l-2 px-4 text-sm transition-[background-color,color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`mx-2 flex min-h-11 items-center rounded-2xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         active
-          ? "border-electric bg-bench text-platinum"
-          : "border-transparent text-muted hover:bg-bench hover:text-platinum"
+          ? "bg-white/70 text-platinum shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_6px_16px_rgba(40,70,110,0.08)]"
+          : "text-muted hover:bg-white/45 hover:text-platinum"
       }`}
     >
       {label}
@@ -75,14 +75,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   return (
-    <div className="flex min-h-screen bg-obsidian text-platinum">
+    <div className="relative flex min-h-screen text-platinum">
+      <div
+        className="studio-orb left-[-8rem] top-[-6rem] h-72 w-72 bg-[#8ec5ff]"
+        aria-hidden="true"
+      />
+      <div
+        className="studio-orb right-[-5rem] top-24 h-64 w-64 bg-[#c9d8ff]"
+        aria-hidden="true"
+      />
+      <div
+        className="studio-orb bottom-[-6rem] left-1/3 h-72 w-72 bg-[#ddd4ff]"
+        aria-hidden="true"
+      />
+
       <aside
         id="studio-nav"
-        className={`fixed inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-line bg-midnight transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:static md:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`glass-strong fixed inset-y-3 left-3 z-30 flex w-60 shrink-0 flex-col rounded-[28px] transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:static md:m-3 md:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-[120%]"
         }`}
       >
-        <div className="border-b border-line px-5 py-6">
+        <div className="border-b border-white/50 px-5 py-6">
           <p className="text-[11px] font-medium tracking-[0.22em] text-electric">
             Nextera
           </p>
@@ -93,12 +106,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {PRIMARY.map((item) => (
             <NavLink key={item.href} {...item} onNavigate={() => setOpen(false)} />
           ))}
-          <p className="mt-6 px-4 pb-2 text-xs text-muted">Not in this runtime</p>
+          <p className="mt-6 px-5 pb-2 text-xs text-muted">Not in this runtime</p>
           {LATER.map((item) => (
             <NavLink key={item.href} {...item} onNavigate={() => setOpen(false)} />
           ))}
         </nav>
-        <div className="border-t border-line px-5 py-4 text-xs text-muted">
+        <div className="border-t border-white/50 px-5 py-4 text-xs text-muted">
           Spend stays at R0. Tools deny by default.
         </div>
       </aside>
@@ -106,17 +119,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {open ? (
         <button
           type="button"
-          className="fixed inset-0 z-20 bg-obsidian/70 md:hidden"
+          className="fixed inset-0 z-20 bg-[#d7e4f4]/55 backdrop-blur-sm md:hidden"
           aria-label="Close navigation"
           onClick={() => setOpen(false)}
         />
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-midnight px-4 py-3 md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col md:py-3 md:pr-3">
+        <header className="glass mx-3 mt-3 flex items-center justify-between gap-3 px-4 py-3 md:mx-0 md:mt-0 md:px-6">
           <button
             type="button"
-            className="min-h-11 border border-line px-3 text-sm md:hidden"
+            className="glass-inset min-h-11 px-3 text-sm md:hidden"
             aria-expanded={open}
             aria-controls="studio-nav"
             onClick={() => setOpen((value) => !value)}
@@ -128,7 +141,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </p>
           <p className="tabular font-mono text-xs text-muted">mock · R0 · deny by default</p>
         </header>
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-6 md:py-7">
           {children}
         </main>
       </div>

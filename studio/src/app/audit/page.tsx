@@ -53,7 +53,7 @@ export default function AuditPage() {
               placeholder="Mission name…"
               autoComplete="off"
               spellCheck={false}
-              className="min-h-11 border border-line bg-midnight px-3 text-sm text-platinum"
+              className="glass-inset min-h-11 px-3 text-sm text-platinum"
             />
             <Button type="submit">Filter audit</Button>
           </form>
@@ -72,9 +72,9 @@ export default function AuditPage() {
           <p className="font-mono text-xs text-muted">
             {data.eventCount} events · redacted {String(data.redacted)}
           </p>
-          <div className="overflow-x-auto border border-line">
+          <div className="glass overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-midnight text-muted">
+              <thead className="bg-white/35 text-muted">
                 <tr>
                   <th className="px-3 py-3 font-medium">Time</th>
                   <th className="px-3 py-3 font-medium">Type</th>
@@ -86,7 +86,7 @@ export default function AuditPage() {
               </thead>
               <tbody>
                 {data.events.map((event) => (
-                  <tr key={event.id} className="border-t border-line align-top hover:bg-midnight">
+                  <tr key={event.id} className="border-t border-white/50 align-top hover:bg-white/35">
                     <td className="px-3 py-3 font-mono text-[11px] text-muted">
                       {formatTimestamp(event.timestamp)}
                     </td>

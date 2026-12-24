@@ -59,12 +59,12 @@ export default function AgentDetailPage() {
         title={agent.metadata.name}
         detail={agent.spec.role}
         actions={
-          <Link href="/agents" className="text-sm text-electric hover:underline">
+          <Link href="/agents" className="text-sm font-medium text-[#0066d6] hover:underline">
             Back to agents
           </Link>
         }
       />
-      <dl className="grid border border-line bg-bench md:grid-cols-3">
+      <dl className="glass grid overflow-hidden md:grid-cols-3">
         <Field label="Department" value={agent.spec.department} />
         <Field label="Model" value={agent.spec.model} />
         <Field label="Autonomy" value={agent.spec.autonomy} />
@@ -72,9 +72,9 @@ export default function AgentDetailPage() {
         <Field label="Max runtime" value={`${agent.spec.limits.maxRuntimeSeconds}s`} />
         <Field label="Budget" value={`R${agent.spec.limits.budgetZAR}`} />
       </dl>
-      <section className="border border-line bg-bench p-5">
+      <section className="glass p-5">
         <h2 className="text-base font-medium">Permissions</h2>
-        <dl className="mt-4 grid grid-cols-1 border-t border-line text-sm md:grid-cols-2">
+        <dl className="mt-4 grid grid-cols-1 border-t border-white/50 text-sm md:grid-cols-2">
           <Perm label="Filesystem" value={permissions.filesystem} />
           <Perm label="Network" value={permissions.network} />
           <Perm label="Messaging" value={permissions.messaging} />
@@ -92,16 +92,16 @@ export default function AgentDetailPage() {
         {agent.spec.skills.length === 0 ? (
           <EmptyState title="No skills listed" detail="This agent document has an empty skills list." />
         ) : (
-          <ul className="border border-line">
+          <ul className="glass overflow-hidden">
             {agent.spec.skills.map((skill) => (
-              <li key={skill} className="border-b border-line px-4 py-3 font-mono text-sm last:border-b-0">
+              <li key={skill} className="border-b border-white/50 px-4 py-3 font-mono text-sm last:border-b-0">
                 {skill}
               </li>
             ))}
           </ul>
         )}
       </section>
-      <section className="border border-line bg-bench p-5 text-sm">
+      <section className="glass p-5 text-sm">
         <h2 className="font-medium">Memory</h2>
         <p className="mt-2 text-muted">
           {agent.spec.memory.enabled
@@ -118,7 +118,7 @@ export default function AgentDetailPage() {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-b border-line px-5 py-4 md:border-r md:[&:nth-child(3n)]:border-r-0">
+    <div className="border-b border-white/50 px-5 py-4 md:border-r md:[&:nth-child(3n)]:border-r-0">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="mt-1 text-sm">{value}</dd>
     </div>
@@ -127,7 +127,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function Perm({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-2 md:odd:pr-6 md:even:border-l md:even:pl-6">
+    <div className="grid w-full grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-white/50 py-2 md:odd:pr-6 md:even:border-l md:even:pl-6">
       <dt className="text-muted">{label}</dt>
       <dd className="min-w-0 font-mono text-xs break-words">{value}</dd>
     </div>

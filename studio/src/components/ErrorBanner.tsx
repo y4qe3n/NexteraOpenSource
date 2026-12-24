@@ -6,7 +6,7 @@ export function ErrorBanner({ message }: { message: string | null }) {
     <div
       role="alert"
       aria-live="polite"
-      className="border border-danger bg-bench px-4 py-3 text-sm text-danger"
+      className="glass border-[#f0b4af] px-4 py-3 text-sm text-danger"
     >
       {message}
     </div>
