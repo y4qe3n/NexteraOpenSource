@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --obsidian: #07090c;
+  --midnight: #10151c;
+  --panel: #161c24;
+  --line: #2a3340;
+  --electric: #2f7dff;
+  --platinum: #d7dde6;
+  --muted: #8b95a3;
+  --ok: #3d9a6a;
+  --warn: #c4922a;
+  --danger: #d4544a;
+}
+
+@theme inline {
+  --color-obsidian: var(--obsidian);
+  --color-midnight: var(--midnight);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-electric: var(--electric);
+  --color-platinum: var(--platinum);
+  --color-muted: var(--muted);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-ibm-sans);
+  --font-mono: var(--font-ibm-mono);
+}
+
+html,
+body {
+  background: var(--obsidian);
+  color: var(--platinum);
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-ibm-sans), "Segoe UI", sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -46,9 +46,13 @@ class Store(Protocol):
 
     def get_agent(self, name: str) -> Agent | None: ...
 
+    def list_agents(self) -> list[Agent]: ...
+
     def put_mission(self, record: MissionRecord) -> None: ...
 
     def get_mission(self, name: str) -> MissionRecord | None: ...
+
+    def list_missions(self) -> list[MissionRecord]: ...
 
     def put_approval(self, approval: Approval) -> None: ...
 
@@ -76,11 +80,17 @@ class MemoryStore:
     def get_agent(self, name: str) -> Agent | None:
         return self.agents.get(name)
 
+    def list_agents(self) -> list[Agent]:
+        return [self.agents[name] for name in sorted(self.agents)]
+
     def put_mission(self, record: MissionRecord) -> None:
         self.missions[record.mission.metadata.name] = record
 
     def get_mission(self, name: str) -> MissionRecord | None:
         return self.missions.get(name)
+
+    def list_missions(self) -> list[MissionRecord]:
+        return [self.missions[name] for name in sorted(self.missions)]
 
     def put_approval(self, approval: Approval) -> None:
         self.approvals[approval.id] = approval

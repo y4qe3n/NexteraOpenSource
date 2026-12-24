@@ -7,7 +7,7 @@ Guidance for humans and coding agents working in this repository.
 Nextera Cortex v0.1. Modular monolith in Python. Project lives at the
 repository root.
 
-## Day 7 scope (current)
+## Studio scope (current)
 
 - Package skeleton under `cortex/`
 - Pydantic Agent and Mission schemas (`apiVersion cortex.nextera/v1alpha1`)
@@ -37,12 +37,13 @@ repository root.
 - Local install and first-run steps in `README.md` that match the real CLI
 - Checklist configuration files under `schemas/examples/`
 - Recorded v0.1 checklist in `docs/v0.1-checklist.md`
+- FastAPI operator API in `cortex/api` over the same SQLite store as the CLI
+- Cortex Studio in `studio/` (Next.js, TypeScript, Tailwind)
 - Schema, CLI, mock-run, persistence, tool-policy, approval, report, audit,
-  and security tests under `tests/unit/`
+  security, and API tests under `tests/unit/`
 
-## Do not do in this task / this week unless asked
+## Do not do unless asked
 
-- Web dashboard
 - Real model providers or paid APIs
 - Unrestricted shell tools, network tools, or messaging tools
 - Weakening deny-by-default permissions
@@ -50,7 +51,8 @@ repository root.
 
 ## Stack
 
-Python, Pydantic, Typer, PyYAML, Pytest, SQLite. FastAPI comes later.
+Python, Pydantic, Typer, PyYAML, Pytest, SQLite, FastAPI. Studio is Next.js,
+React, TypeScript, and Tailwind.
 
 ## Tests
 
@@ -70,7 +72,8 @@ approve, reject, parameter mismatch, cancel, step limit, and R0 deny.
 Security tests must show that an injected instruction cannot bypass an
 approval gate, a denied tool has no side effect, and an approval cannot be
 reused for different parameters. Example documents under `schemas/examples/`
-must validate.
+must validate. API tests must use the real store: create, run, report,
+approve or reject, cancel, and redacted audit.
 
 ## Security
 

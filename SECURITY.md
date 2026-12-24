@@ -75,12 +75,15 @@ before any local tool runs. Day 5 adds parameter-bound approval, cancel,
 step limits, and R0 deny. Day 6 records audit events and exports a
 redacted history. Secrets and raw credentials must not appear in that
 export. Model private reasoning is not stored. Day 7 documents local
-install. The mock adapter stays local. Do not add provider SDKs, API keys,
+install. Studio reads that same redacted export through the local API.
+The mock adapter stays local. Do not add provider SDKs, API keys,
 or network calls to paid services in this week's work. A model claiming it
 finished is not completion. A restart mid-run must not mark a mission
 completed.
 
 ## Out of scope for this week
 
-Dashboard, real model providers, multi-agent teams, workflows, memory
-runtime, vault, and integrations are outside the one-week v0.1 plan.
+Real model providers, multi-agent teams, workflows, memory runtime, vault,
+and integrations remain outside this runtime. Studio is an operator console
+over the existing deny-by-default store. It must not add a second source of
+truth, weaken approvals, or call paid APIs.

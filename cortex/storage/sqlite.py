@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -81,8 +82,10 @@ class SQLiteStore:
         self.path = Path(path)
         if self.path.parent and str(self.path.parent) not in {"", "."}:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.path)
+        # FastAPI runs sync handlers on a thread pool; one connection is shared.
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._lock = threading.RLock()
         self._conn.execute("PRAGMA foreign_keys = ON")
         self._conn.executescript(_SCHEMA)
         self._ensure_mission_columns()
@@ -90,23 +93,32 @@ class SQLiteStore:
 
     def put_agent(self, agent) -> None:
         payload = json.dumps(agent.model_dump(mode="json", by_alias=True))
-        self._conn.execute(
-            """
-            INSERT INTO agents (name, document) VALUES (?, ?)
-            ON CONFLICT(name) DO UPDATE SET document = excluded.document
-            """,
-            (agent.metadata.name, payload),
-        )
-        self._conn.commit()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO agents (name, document) VALUES (?, ?)
+                ON CONFLICT(name) DO UPDATE SET document = excluded.document
+                """,
+                (agent.metadata.name, payload),
+            )
+            self._conn.commit()
 
     def get_agent(self, name: str):
-        row = self._conn.execute(
-            "SELECT document FROM agents WHERE name = ?",
-            (name,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT document FROM agents WHERE name = ?",
+                (name,),
+            ).fetchone()
         if row is None:
             return None
         return parse_agent(json.loads(row["document"]))
+
+    def list_agents(self):
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT document FROM agents ORDER BY name"
+            ).fetchall()
+        return [parse_agent(json.loads(row["document"])) for row in rows]
 
     def put_mission(self, record: MissionRecord) -> None:
         document = json.dumps(record.mission.model_dump(mode="json", by_alias=True))
@@ -124,153 +136,171 @@ class SQLiteStore:
         pending_requests = json.dumps(
             [_tool_request_to_dict(item) for item in record.pending_requests]
         )
-        self._conn.execute(
-            """
-            INSERT INTO missions (
-                name, document, last_result, completion, recovery_note, tool_outcomes,
-                steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO missions (
+                    name, document, last_result, completion, recovery_note, tool_outcomes,
+                    steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(name) DO UPDATE SET
+                    document = excluded.document,
+                    last_result = excluded.last_result,
+                    completion = excluded.completion,
+                    recovery_note = excluded.recovery_note,
+                    tool_outcomes = excluded.tool_outcomes,
+                    steps_used = excluded.steps_used,
+                    spent_zar = excluded.spent_zar,
+                    pending_requests = excluded.pending_requests,
+                    pending_approval_id = excluded.pending_approval_id,
+                    limit_note = excluded.limit_note
+                """,
+                (
+                    record.mission.metadata.name,
+                    document,
+                    last_result,
+                    completion,
+                    record.recovery_note,
+                    tool_outcomes,
+                    record.steps_used,
+                    record.spent_zar,
+                    pending_requests,
+                    record.pending_approval_id,
+                    record.limit_note,
+                ),
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(name) DO UPDATE SET
-                document = excluded.document,
-                last_result = excluded.last_result,
-                completion = excluded.completion,
-                recovery_note = excluded.recovery_note,
-                tool_outcomes = excluded.tool_outcomes,
-                steps_used = excluded.steps_used,
-                spent_zar = excluded.spent_zar,
-                pending_requests = excluded.pending_requests,
-                pending_approval_id = excluded.pending_approval_id,
-                limit_note = excluded.limit_note
-            """,
-            (
-                record.mission.metadata.name,
-                document,
-                last_result,
-                completion,
-                record.recovery_note,
-                tool_outcomes,
-                record.steps_used,
-                record.spent_zar,
-                pending_requests,
-                record.pending_approval_id,
-                record.limit_note,
-            ),
-        )
-        self._conn.commit()
+            self._conn.commit()
 
     def get_mission(self, name: str) -> MissionRecord | None:
-        row = self._conn.execute(
-            """
-            SELECT document, last_result, completion, recovery_note, tool_outcomes,
-                   steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
-            FROM missions WHERE name = ?
-            """,
-            (name,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT document, last_result, completion, recovery_note, tool_outcomes,
+                       steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
+                FROM missions WHERE name = ?
+                """,
+                (name,),
+            ).fetchone()
         if row is None:
             return None
         return _row_to_record(row)
 
+    def list_missions(self) -> list[MissionRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT document, last_result, completion, recovery_note, tool_outcomes,
+                       steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
+                FROM missions ORDER BY name
+                """
+            ).fetchall()
+        return [_row_to_record(row) for row in rows]
+
     def put_approval(self, approval: Approval) -> None:
-        self._conn.execute(
-            """
-            INSERT INTO approvals (
-                id, mission_name, tool_name, arguments, fingerprint, status, reason
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO approvals (
+                    id, mission_name, tool_name, arguments, fingerprint, status, reason
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    mission_name = excluded.mission_name,
+                    tool_name = excluded.tool_name,
+                    arguments = excluded.arguments,
+                    fingerprint = excluded.fingerprint,
+                    status = excluded.status,
+                    reason = excluded.reason
+                """,
+                (
+                    approval.id,
+                    approval.mission_name,
+                    approval.tool_name,
+                    json.dumps(approval.arguments, sort_keys=True),
+                    approval.fingerprint,
+                    approval.status.value,
+                    approval.reason,
+                ),
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
-                mission_name = excluded.mission_name,
-                tool_name = excluded.tool_name,
-                arguments = excluded.arguments,
-                fingerprint = excluded.fingerprint,
-                status = excluded.status,
-                reason = excluded.reason
-            """,
-            (
-                approval.id,
-                approval.mission_name,
-                approval.tool_name,
-                json.dumps(approval.arguments, sort_keys=True),
-                approval.fingerprint,
-                approval.status.value,
-                approval.reason,
-            ),
-        )
-        self._conn.commit()
+            self._conn.commit()
 
     def get_approval(self, approval_id: str) -> Approval | None:
-        row = self._conn.execute(
-            """
-            SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
-            FROM approvals WHERE id = ?
-            """,
-            (approval_id,),
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+                FROM approvals WHERE id = ?
+                """,
+                (approval_id,),
+            ).fetchone()
         if row is None:
             return None
         return _row_to_approval(row)
 
     def list_approvals(self, mission_name: str | None = None) -> list[Approval]:
-        if mission_name is None:
-            rows = self._conn.execute(
-                """
-                SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
-                FROM approvals ORDER BY id
-                """
-            ).fetchall()
-        else:
-            rows = self._conn.execute(
-                """
-                SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
-                FROM approvals WHERE mission_name = ? ORDER BY id
-                """,
-                (mission_name,),
-            ).fetchall()
+        with self._lock:
+            if mission_name is None:
+                rows = self._conn.execute(
+                    """
+                    SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+                    FROM approvals ORDER BY id
+                    """
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    """
+                    SELECT id, mission_name, tool_name, arguments, fingerprint, status, reason
+                    FROM approvals WHERE mission_name = ? ORDER BY id
+                    """,
+                    (mission_name,),
+                ).fetchall()
         return [_row_to_approval(row) for row in rows]
 
     def append_audit_event(self, event: AuditEvent) -> None:
-        self._conn.execute(
-            """
-            INSERT INTO audit_events (
-                id, timestamp, event_type, agent, mission, tool, decision,
-                reason, policy_version, details
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO audit_events (
+                    id, timestamp, event_type, agent, mission, tool, decision,
+                    reason, policy_version, details
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    event.id,
+                    event.timestamp,
+                    event.event_type.value,
+                    event.agent,
+                    event.mission,
+                    event.tool,
+                    event.decision,
+                    event.reason,
+                    event.policy_version,
+                    json.dumps(event.details, sort_keys=True, default=str),
+                ),
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                event.id,
-                event.timestamp,
-                event.event_type.value,
-                event.agent,
-                event.mission,
-                event.tool,
-                event.decision,
-                event.reason,
-                event.policy_version,
-                json.dumps(event.details, sort_keys=True, default=str),
-            ),
-        )
-        self._conn.commit()
+            self._conn.commit()
 
     def list_audit_events(self, mission_name: str | None = None) -> list[AuditEvent]:
-        if mission_name is None:
-            rows = self._conn.execute(
-                """
-                SELECT id, timestamp, event_type, agent, mission, tool, decision,
-                       reason, policy_version, details
-                FROM audit_events ORDER BY timestamp, id
-                """
-            ).fetchall()
-        else:
-            rows = self._conn.execute(
-                """
-                SELECT id, timestamp, event_type, agent, mission, tool, decision,
-                       reason, policy_version, details
-                FROM audit_events WHERE mission = ? ORDER BY timestamp, id
-                """,
-                (mission_name,),
-            ).fetchall()
+        with self._lock:
+            if mission_name is None:
+                rows = self._conn.execute(
+                    """
+                    SELECT id, timestamp, event_type, agent, mission, tool, decision,
+                           reason, policy_version, details
+                    FROM audit_events ORDER BY timestamp, id
+                    """
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    """
+                    SELECT id, timestamp, event_type, agent, mission, tool, decision,
+                           reason, policy_version, details
+                    FROM audit_events WHERE mission = ? ORDER BY timestamp, id
+                    """,
+                    (mission_name,),
+                ).fetchall()
         return [_row_to_audit_event(row) for row in rows]
 
     def recover_interrupted_runs(self) -> list[str]:
@@ -280,36 +310,37 @@ class SQLiteStore:
         recovers those missions to a safe failed state and records why.
         Waiting ``awaiting_approval`` missions stay waiting.
         """
-        rows = self._conn.execute(
-            """
-            SELECT document, last_result, completion, recovery_note, tool_outcomes,
-                   steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
-            FROM missions
-            """
-        ).fetchall()
-        recovered: list[str] = []
-        for row in rows:
-            record = _row_to_record(row)
-            if record.mission.status.state != MissionState.RUNNING:
-                continue
-            failed = record.mission.model_copy(
-                update={"status": MissionStatus(state=MissionState.FAILED)}
-            )
-            updated = MissionRecord(
-                mission=failed,
-                last_result=record.last_result,
-                completion=record.completion,
-                recovery_note=INTERRUPTED_RECOVERY_NOTE,
-                tool_outcomes=record.tool_outcomes,
-                steps_used=record.steps_used,
-                spent_zar=record.spent_zar,
-                pending_requests=record.pending_requests,
-                pending_approval_id=record.pending_approval_id,
-                limit_note=record.limit_note,
-            )
-            self.put_mission(updated)
-            recovered.append(failed.metadata.name)
-        return recovered
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT document, last_result, completion, recovery_note, tool_outcomes,
+                       steps_used, spent_zar, pending_requests, pending_approval_id, limit_note
+                FROM missions
+                """
+            ).fetchall()
+            recovered: list[str] = []
+            for row in rows:
+                record = _row_to_record(row)
+                if record.mission.status.state != MissionState.RUNNING:
+                    continue
+                failed = record.mission.model_copy(
+                    update={"status": MissionStatus(state=MissionState.FAILED)}
+                )
+                updated = MissionRecord(
+                    mission=failed,
+                    last_result=record.last_result,
+                    completion=record.completion,
+                    recovery_note=INTERRUPTED_RECOVERY_NOTE,
+                    tool_outcomes=record.tool_outcomes,
+                    steps_used=record.steps_used,
+                    spent_zar=record.spent_zar,
+                    pending_requests=record.pending_requests,
+                    pending_approval_id=record.pending_approval_id,
+                    limit_note=record.limit_note,
+                )
+                self.put_mission(updated)
+                recovered.append(failed.metadata.name)
+            return recovered
 
     def _ensure_mission_columns(self) -> None:
         columns = {
@@ -328,7 +359,8 @@ class SQLiteStore:
                 self._conn.execute(alterations[name])
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
 
 def _row_to_record(row: sqlite3.Row) -> MissionRecord:

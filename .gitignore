@@ -26,6 +26,11 @@ htmlcov/
 .cortex/
 *.db
 
+# Studio
+studio/node_modules/
+studio/.next/
+studio/out/
+
 # Editors / OS
 .idea/
 .vscode/
