@@ -1,8 +1,8 @@
 """Agent and mission registry.
 
 Day 3 persists created resources and mock-run results in a local SQLite file
-so a mission survives a process restart. MemoryStore remains available for
-isolated unit tests.
+so a mission survives a process restart. Day 4 also persists tool outcomes.
+MemoryStore remains available for isolated unit tests.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import Protocol
 
 from cortex.models.base import ModelResult
 from cortex.runtime.completion import CompletionCheck
+from cortex.tools.base import ToolResult
 from schemas.agent import Agent
 from schemas.mission import Mission
 
@@ -26,6 +27,7 @@ class MissionRecord:
     last_result: ModelResult | None = None
     completion: CompletionCheck | None = None
     recovery_note: str | None = None
+    tool_outcomes: tuple[ToolResult, ...] = ()
 
 
 class Store(Protocol):

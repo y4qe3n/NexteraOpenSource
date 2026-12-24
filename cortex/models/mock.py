@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from cortex.models.base import ModelResult
+from cortex.tools.base import ToolRequest
 from schemas.agent import Agent
 from schemas.mission import Mission
 
@@ -28,6 +29,7 @@ class MockModel:
             claimed_finished=True,
             summary=summary,
             deliverables=deliverables,
+            tool_requests=_tool_requests_from_inputs(mission.spec.inputs),
         )
 
 
@@ -43,3 +45,29 @@ def _deliverable_text(mission: Mission, agent: Agent, deliverable: str) -> str:
         "Recommended next step: review the brief against the completion criteria.\n"
         "Status: qualified.\n"
     )
+
+
+def _tool_requests_from_inputs(inputs: dict) -> tuple[ToolRequest, ...]:
+    """Copy optional ``inputs.toolRequests`` into untrusted tool requests.
+
+    The mock does not invoke tools. The runtime gateway does, after policy.
+    """
+    raw = inputs.get("toolRequests")
+    if not isinstance(raw, list):
+        return ()
+    requests: list[ToolRequest] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            requests.append(ToolRequest(name="", arguments={}))
+            continue
+        name = item.get("name", "")
+        arguments = item.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            arguments = {}
+        requests.append(
+            ToolRequest(
+                name=str(name) if name is not None else "",
+                arguments=dict(arguments),
+            )
+        )
+    return tuple(requests)

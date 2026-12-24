@@ -43,7 +43,8 @@ def test_mock_model_output_changes_with_mission_name() -> None:
 def test_mock_adapter_source_has_no_network_or_provider_sdk() -> None:
     source = MOCK_SOURCE.read_text(encoding="utf-8")
     forbidden = (
-        "requests",
+        "import requests",
+        "from requests",
         "httpx",
         "urllib",
         "openai",
