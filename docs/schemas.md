@@ -51,3 +51,7 @@ States: `draft`, `queued`, `running`, `awaiting_approval`, `verifying`,
 
 Completion is acceptance against `completionCriteria`. Agent self-report is
 not a completion criterion.
+
+Day 2 runs a mission with the mock model and then applies a deterministic
+check. The sample mission stays in `verifying` because its criteria require a
+workspace brief and human acceptance.
